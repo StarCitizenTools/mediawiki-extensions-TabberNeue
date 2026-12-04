@@ -221,10 +221,8 @@ class TabParserTest extends MediaWikiIntegrationTestCase {
 	public function testParseLabelMatchesFullParseUnderLanguageVariant(): void {
 		$options = $this->makeVariantParserOptions();
 		// The legacy parser converts variants itself only when Parsoid is off,
-		// which MW 1.47+ no longer defaults to ($wgUseParsoidParser).
-		// Before MW 1.45, setUseParsoid() ignores its argument and always enables
-		// Parsoid, so set the option directly.
-		$options->setOption( 'useParsoid', false );
+		// which is no longer the default ($wgUseParsoidParser).
+		$options->setUseParsoid( false );
 		$parser = $this->makeRealParser( $options );
 		$label = '測試 > 中文';
 		$expected = $parser->stripOuterParagraph( $parser->recursiveTagParseFully( $label ) );
@@ -242,7 +240,7 @@ class TabParserTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testParseLabelWithoutParseTabNameConvertsLanguageVariant(): void {
 		$options = $this->makeVariantParserOptions();
-		$options->setOption( 'useParsoid', false );
+		$options->setUseParsoid( false );
 		$parser = $this->makeRealParser( $options );
 
 		$result = $this->makeTabParser( parseTabName: false )->parseLabel( '測試 > 中文', $parser );
