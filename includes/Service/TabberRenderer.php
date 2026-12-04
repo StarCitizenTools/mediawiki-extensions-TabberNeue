@@ -11,6 +11,12 @@ use MediaWiki\Parser\Parser;
 
 class TabberRenderer {
 
+	/**
+	 * The section edit link placeholder the legacy parser adds to every heading,
+	 * as matched by MediaWiki\OutputTransform\Stages\HandleSectionLinks.
+	 */
+	private const EDITSECTION_REGEX = '#<mw:editsection page=".*?" section=".*?">.*?</mw:editsection>#s';
+
 	public function __construct(
 		private readonly TemplateParser $templateParser,
 		private readonly bool $enableTabWrap = false
@@ -69,6 +75,15 @@ class TabberRenderer {
 
 		$tabs = new TabberComponentTabs( $tabsData, $args, $wrap );
 
-		return $this->templateParser->processTemplate( 'Tabs', $tabs->getTemplateData() );
+		$html = $this->templateParser->processTemplate( 'Tabs', $tabs->getTemplateData() );
+
+		// Core turns section edit link placeholders into links only in legacy
+		// parser output. Parsoid keeps them as they are, so each heading in a
+		// tab would show its text twice (#413).
+		if ( $parser->getOptions()->getUseParsoid() ) {
+			$html = preg_replace( self::EDITSECTION_REGEX, '', $html ) ?? $html;
+		}
+
+		return $html;
 	}
 }
