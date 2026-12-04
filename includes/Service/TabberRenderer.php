@@ -11,6 +11,10 @@ use MediaWiki\Parser\Parser;
 
 class TabberRenderer {
 
+	public const MODULES = [ 'ext.tabberNeue' ];
+	public const MODULE_STYLES = [ 'ext.tabberNeue.init.styles' ];
+	public const TABBER_TRACKING_CATEGORY = 'tabberneue-tabber-category';
+
 	public function __construct(
 		private readonly TemplateParser $templateParser,
 		private readonly bool $enableTabWrap = false
@@ -41,21 +45,31 @@ class TabberRenderer {
 		array $tabModels,
 		array $args,
 		Parser $parser,
-		string $trackingCategory = 'tabberneue-tabber-category'
+		string $trackingCategory = self::TABBER_TRACKING_CATEGORY
 	): string {
 		if ( $tabModels === [] ) {
 			return '';
 		}
 
+		$parserOutput = $parser->getOutput();
+		$parserOutput->addModuleStyles( self::MODULE_STYLES );
+		$parserOutput->addModules( self::MODULES );
+		$parser->addTrackingCategory( $trackingCategory );
+
+		return $this->renderHtml( $tabModels, $args );
+	}
+
+	/**
+	 * Renders TabModel[] to HTML. Labels and content are inserted as HTML, so
+	 * they must already be safe.
+	 *
+	 * @param TabModel[] $tabModels
+	 */
+	public function renderHtml( array $tabModels, array $args ): string {
 		$wrap = self::resolveTabWrap( $args, $this->enableTabWrap );
 		// `wrap` is not a valid div attribute; strip it so it does not leak into
 		// the rendered markup (and would otherwise be dropped by validateTagAttributes).
 		unset( $args['wrap'] );
-
-		$parserOutput = $parser->getOutput();
-		$parserOutput->addModuleStyles( [ 'ext.tabberNeue.init.styles' ] );
-		$parserOutput->addModules( [ 'ext.tabberNeue' ] );
-		$parser->addTrackingCategory( $trackingCategory );
 
 		$tabsData = [];
 		foreach ( $tabModels as $tabModel ) {

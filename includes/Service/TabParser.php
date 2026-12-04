@@ -66,7 +66,7 @@ class TabParser {
 	 * Whether a label contains anything the parser would render differently
 	 * from plain escaped text. Conservative: false positives only cost a parse.
 	 */
-	private function hasWikitextMarkup( string $label ): bool {
+	public function hasWikitextMarkup( string $label ): bool {
 		$this->markupPattern ??= '/' . implode( '|', [
 			'[\\[{<&\\x7f]',
 			'[\\x00-\\x08\\x0a-\\x1f]',

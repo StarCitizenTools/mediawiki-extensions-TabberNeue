@@ -5,6 +5,7 @@ use MediaWiki\Extension\TabberNeue\Config\TabberOptions;
 use MediaWiki\Extension\TabberNeue\Handlers\TabberHandler;
 use MediaWiki\Extension\TabberNeue\Handlers\TabberTranscludeHandler;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
+use MediaWiki\Extension\TabberNeue\Parsoid\TabberDomBuilder;
 use MediaWiki\Extension\TabberNeue\Service\TabberRenderer;
 use MediaWiki\Extension\TabberNeue\Service\TabIdRegistry;
 use MediaWiki\Extension\TabberNeue\Service\TabModelBuilder;
@@ -40,6 +41,14 @@ return [
 		return new TabberRenderer(
 			new TemplateParser( __DIR__ . '/templates' ),
 			(bool)$services->getMainConfig()->get( 'TabberNeueEnableTabWrap' )
+		);
+	},
+	'TabberNeue.TabberDomBuilder' => static function ( MediaWikiServices $services ): TabberDomBuilder {
+		return new TabberDomBuilder(
+			$services->getService( 'TabberNeue.TabParser' ),
+			$services->getService( 'TabberNeue.TabIdRegistry' ),
+			$services->getService( 'TabberNeue.TabberRenderer' ),
+			$services->getService( 'TabberNeue.TabberOptions' )
 		);
 	},
 	'TabberNeue.TabSegmentSplitter' => static function (): TabSegmentSplitter {
