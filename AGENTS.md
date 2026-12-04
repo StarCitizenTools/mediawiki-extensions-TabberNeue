@@ -2,7 +2,7 @@
 
 ## Overview
 
-TabberNeue is a MediaWiki extension (requires MW 1.43+) that provides `<tabber>` and `<tabbertransclude>` parser tags for creating tabbed content. It uses PHP for parsing and rendering, Mustache templates, LESS for styles, and vanilla JS for client-side tab switching via MediaWiki's ResourceLoader. Optional Scribunto (Lua) integration is available.
+TabberNeue is a MediaWiki extension (requires MW 1.47+) that provides `<tabber>` and `<tabbertransclude>` parser tags for creating tabbed content. It uses PHP for parsing and rendering, Mustache templates, LESS for styles, and vanilla JS for client-side tab switching via MediaWiki's ResourceLoader. Optional Scribunto (Lua) integration is available.
 
 ## Verification
 

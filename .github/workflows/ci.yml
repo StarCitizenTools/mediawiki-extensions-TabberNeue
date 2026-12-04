@@ -81,6 +81,7 @@ jobs:
     with:
       project-type: extension
       project-name: TabberNeue
+      mw-branch: REL1_47
       extra-extensions: Scribunto
       runner: ubuntu-24.04-arm
 
@@ -98,6 +99,13 @@ jobs:
     with:
       project-type: extension
       project-name: TabberNeue
+      # MW 1.47 requires PHP 8.3, so test the lowest and newest PHP it supports.
+      matrix: >
+        [
+          {"mw": "REL1_47", "php": "8.3", "coverage": "xdebug", "experimental": false},
+          {"mw": "REL1_47", "php": "8.5", "coverage": "none", "experimental": false},
+          {"mw": "master", "php": "8.6", "coverage": "none", "experimental": true}
+        ]
       runner: ubuntu-24.04-arm
 
   test-parser:
@@ -107,6 +115,12 @@ jobs:
     with:
       project-type: extension
       project-name: TabberNeue
+      matrix: >
+        [
+          {"mw": "REL1_47", "php": "8.3", "experimental": false},
+          {"mw": "REL1_47", "php": "8.5", "experimental": false},
+          {"mw": "master", "php": "8.6", "experimental": true}
+        ]
       # The Lua cases in tests/parser/tabberneue.txt need mw.ext.tabber.
       extra-extensions: Scribunto
       # Scribunto's LuaStandalone engine ships x86-64 binaries only, so this
