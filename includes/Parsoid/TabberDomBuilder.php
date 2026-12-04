@@ -18,11 +18,12 @@ use Wikimedia\Parsoid\DOM\DocumentFragment;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\DOM\Text;
 use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
+use Wikimedia\Parsoid\Fragments\PFragment;
 
 /**
- * Builds a tabber in Parsoid. Tab labels and content are parsed by Parsoid as
- * part of the page, so headings, references and links in them work as they do
- * anywhere else on it.
+ * Builds a tabber in Parsoid, for <tabber> and for mw.ext.tabber.render. Tab
+ * labels and content are parsed by Parsoid as part of the page, so headings,
+ * references and links in them work as they do anywhere else on it.
  */
 class TabberDomBuilder {
 
@@ -51,8 +52,11 @@ class TabberDomBuilder {
 	}
 
 	/**
+	 * A label given as a PFragment is always parsed, because it holds markup
+	 * that has no plain text form.
+	 *
 	 * @param ParsoidExtensionAPI $extApi
-	 * @param list<array{label:string,content:string}> $tabs Unparsed labels and content
+	 * @param list<array{label:string|PFragment,content:string|PFragment}> $tabs Unparsed labels and content
 	 * @param array<string,string> $args The tabber's attributes
 	 */
 	public function build( ParsoidExtensionAPI $extApi, array $tabs, array $args ): DocumentFragment {
@@ -115,15 +119,19 @@ class TabberDomBuilder {
 	/**
 	 * Returns the label's DOM, or null if the label is empty and the tab is skipped.
 	 */
-	private function parseLabel( ParsoidExtensionAPI $extApi, string $rawLabel ): ?DocumentFragment {
-		$rawLabel = trim( $rawLabel );
-		if ( $rawLabel === '' ) {
-			return null;
-		}
-		if ( !$this->options->parseTabName || !$this->tabParser->hasWikitextMarkup( $rawLabel ) ) {
-			$label = $extApi->htmlToDom( '' );
-			$label->appendChild( $label->ownerDocument->createTextNode( $rawLabel ) );
-			return $label;
+	private function parseLabel( ParsoidExtensionAPI $extApi, string|PFragment $rawLabel ): ?DocumentFragment {
+		if ( is_string( $rawLabel ) ) {
+			$rawLabel = trim( $rawLabel );
+			if ( $rawLabel === '' ) {
+				return null;
+			}
+			if ( !$this->options->parseTabName || !$this->tabParser->hasWikitextMarkup( $rawLabel ) ) {
+				$label = $extApi->htmlToDom( '' );
+				$label->appendChild( $label->ownerDocument->createTextNode( $rawLabel ) );
+				return $label;
+			}
+		} else {
+			$rawLabel = $rawLabel->trim();
 		}
 
 		$label = $extApi->wikitextToDOM( $rawLabel, [
@@ -135,13 +143,17 @@ class TabberDomBuilder {
 		return self::hasContent( $label ) ? $label : null;
 	}
 
-	private function parseContent( ParsoidExtensionAPI $extApi, string $rawContent ): DocumentFragment {
-		return $extApi->wikitextToDOM( trim( $rawContent ), [
-			// The content is cut out of its source, so its offsets are not the page's.
-			'processInNewFrame' => true,
-			'clearDSROffsets' => true,
-			'parseOpts' => [ 'extTag' => 'tabber' ],
-		], true );
+	private function parseContent( ParsoidExtensionAPI $extApi, string|PFragment $rawContent ): DocumentFragment {
+		return $extApi->wikitextToDOM(
+			is_string( $rawContent ) ? trim( $rawContent ) : $rawContent->trim(),
+			[
+				// The content is cut out of its source, so its offsets are not the page's.
+				'processInNewFrame' => true,
+				'clearDSROffsets' => true,
+				'parseOpts' => [ 'extTag' => 'tabber' ],
+			],
+			true
+		);
 	}
 
 	/**

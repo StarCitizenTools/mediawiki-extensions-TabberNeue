@@ -223,6 +223,9 @@
 	"ParsoidModules": [
 		{
 			"name": "TabberNeue",
+			"PFragmentTypes": [
+				"MediaWiki\\Extension\\TabberNeue\\Parsoid\\TabberPFragment"
+			],
 			"tags": [
 				{
 					"name": "tabber",
