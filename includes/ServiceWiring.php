@@ -32,7 +32,8 @@ return [
 	},
 	'TabberNeue.TabIdRegistry' => static function ( MediaWikiServices $services ): TabIdRegistry {
 		return new TabIdRegistry(
-			$services->getService( 'TabberNeue.TabberOptions' )
+			$services->getService( 'TabberNeue.TabberOptions' ),
+			$services->getTitleParser()
 		);
 	},
 	'TabberNeue.TabberRenderer' => static function ( MediaWikiServices $services ): TabberRenderer {
