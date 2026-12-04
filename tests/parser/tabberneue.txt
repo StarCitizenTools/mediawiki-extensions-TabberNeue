@@ -28,14 +28,11 @@ Second content.
 Third content.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a><a class="tabber__tab" role="tab" id="tabber-Third-label" href="#tabber-Third" aria-controls="tabber-Third">Third</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p class="mw-empty-elt">
-</p><p>First content.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a><a class="tabber__tab" role="tab" id="tabber-Third-label" href="#tabber-Third" aria-controls="tabber-Third">Third</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p>First content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p class="mw-empty-elt">
-</p><p>Second content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p>Second content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Third" aria-labelledby="tabber-Third-label"><p class="mw-empty-elt">
-</p><p>Third content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Third" aria-labelledby="tabber-Third-label"><p>Third content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -60,8 +57,7 @@ wgTabberNeueAddTabPrefix=true
 A [[Main Page|link]] here.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-List-label" href="#tabber-List" aria-controls="tabber-List">List</a><a class="tabber__tab" role="tab" id="tabber-Table-label" href="#tabber-Table" aria-controls="tabber-Table">Table</a><a class="tabber__tab" role="tab" id="tabber-Link-label" href="#tabber-Link" aria-controls="tabber-Link">Link</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-List" aria-labelledby="tabber-List-label"><p class="mw-empty-elt">
-</p><ul><li>one</li>
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-List-label" href="#tabber-List" aria-controls="tabber-List">List</a><a class="tabber__tab" role="tab" id="tabber-Table-label" href="#tabber-Table" aria-controls="tabber-Table">Table</a><a class="tabber__tab" role="tab" id="tabber-Link-label" href="#tabber-Link" aria-controls="tabber-Link">Link</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-List" aria-labelledby="tabber-List-label"><ul><li>one</li>
 <li>two</li></ul>
 <p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Table" aria-labelledby="tabber-Table-label">
 <table class="wikitable">
@@ -73,8 +69,7 @@ A [[Main Page|link]] here.
 <td>a</td>
 <td>b
 </td></tr></tbody></table>
-</div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Link" aria-labelledby="tabber-Link-label"><p class="mw-empty-elt">
-</p><p>A <a href="/index.php?title=Main_Page&amp;action=edit&amp;redlink=1" class="new" title="Main Page (page does not exist)">link</a> here.
+</div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Link" aria-labelledby="tabber-Link-label"><p>A <a href="/index.php?title=Main_Page&amp;action=edit&amp;redlink=1" class="new" title="Main Page (page does not exist)">link</a> here.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -92,11 +87,9 @@ content A
 content B
 </tabber>
 !! html
-<div class="tabber tabber--init custom-class" id="custom-id" data-test="custom"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-A-label" href="#tabber-A" aria-controls="tabber-A">A</a><a class="tabber__tab" role="tab" id="tabber-B-label" href="#tabber-B" aria-controls="tabber-B">B</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-A" aria-labelledby="tabber-A-label"><p class="mw-empty-elt">
-</p><p>content A
+<div class="tabber tabber--init custom-class" id="custom-id" data-test="custom"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-A-label" href="#tabber-A" aria-controls="tabber-A">A</a><a class="tabber__tab" role="tab" id="tabber-B-label" href="#tabber-B" aria-controls="tabber-B">B</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-A" aria-labelledby="tabber-A-label"><p>content A
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-B" aria-labelledby="tabber-B-label"><p class="mw-empty-elt">
-</p><p>content B
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-B" aria-labelledby="tabber-B-label"><p>content B
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -120,16 +113,12 @@ Inner 2 content.
 Outer B plain.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Outer_A-label" href="#tabber-Outer_A" aria-controls="tabber-Outer_A">Outer A</a><a class="tabber__tab" role="tab" id="tabber-Outer_B-label" href="#tabber-Outer_B" aria-controls="tabber-Outer_B">Outer B</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Outer_A" aria-labelledby="tabber-Outer_A-label"><p class="mw-empty-elt">
-</p><div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Inner_1-label" href="#tabber-Inner_1" aria-controls="tabber-Inner_1">Inner 1</a><a class="tabber__tab" role="tab" id="tabber-Inner_2-label" href="#tabber-Inner_2" aria-controls="tabber-Inner_2">Inner 2</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Inner_1" aria-labelledby="tabber-Inner_1-label"><p class="mw-empty-elt">
-</p><p>Inner 1 content.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Outer_A-label" href="#tabber-Outer_A" aria-controls="tabber-Outer_A">Outer A</a><a class="tabber__tab" role="tab" id="tabber-Outer_B-label" href="#tabber-Outer_B" aria-controls="tabber-Outer_B">Outer B</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Outer_A" aria-labelledby="tabber-Outer_A-label"><div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Inner_1-label" href="#tabber-Inner_1" aria-controls="tabber-Inner_1">Inner 1</a><a class="tabber__tab" role="tab" id="tabber-Inner_2-label" href="#tabber-Inner_2" aria-controls="tabber-Inner_2">Inner 2</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Inner_1" aria-labelledby="tabber-Inner_1-label"><p>Inner 1 content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Inner_2" aria-labelledby="tabber-Inner_2-label"><p class="mw-empty-elt">
-</p><p>Inner 2 content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Inner_2" aria-labelledby="tabber-Inner_2-label"><p>Inner 2 content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Outer_B" aria-labelledby="tabber-Outer_B-label"><p class="mw-empty-elt">
-</p><p>Outer B plain.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Outer_B" aria-labelledby="tabber-Outer_B-label"><p>Outer B plain.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -149,14 +138,11 @@ Second.
 Third.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Same-label" href="#tabber-Same" aria-controls="tabber-Same">Same</a><a class="tabber__tab" role="tab" id="tabber-Same_2-label" href="#tabber-Same_2" aria-controls="tabber-Same_2">Same</a><a class="tabber__tab" role="tab" id="tabber-Same_3-label" href="#tabber-Same_3" aria-controls="tabber-Same_3">Same</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Same" aria-labelledby="tabber-Same-label"><p class="mw-empty-elt">
-</p><p>First.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Same-label" href="#tabber-Same" aria-controls="tabber-Same">Same</a><a class="tabber__tab" role="tab" id="tabber-Same_2-label" href="#tabber-Same_2" aria-controls="tabber-Same_2">Same</a><a class="tabber__tab" role="tab" id="tabber-Same_3-label" href="#tabber-Same_3" aria-controls="tabber-Same_3">Same</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Same" aria-labelledby="tabber-Same-label"><p>First.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Same_2" aria-labelledby="tabber-Same_2-label"><p class="mw-empty-elt">
-</p><p>Second.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Same_2" aria-labelledby="tabber-Same_2-label"><p>Second.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Same_3" aria-labelledby="tabber-Same_3-label"><p class="mw-empty-elt">
-</p><p>Third.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Same_3" aria-labelledby="tabber-Same_3-label"><p>Third.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -174,11 +160,9 @@ Body of the bold-labeled tab.
 Body of the italic-labeled tab.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Bold_label-label" href="#tabber-Bold_label" aria-controls="tabber-Bold_label"><b>Bold label</b></a><a class="tabber__tab" role="tab" id="tabber-Italic_label-label" href="#tabber-Italic_label" aria-controls="tabber-Italic_label"><i>Italic label</i></a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Bold_label" aria-labelledby="tabber-Bold_label-label"><p class="mw-empty-elt">
-</p><p>Body of the bold-labeled tab.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Bold_label-label" href="#tabber-Bold_label" aria-controls="tabber-Bold_label"><b>Bold label</b></a><a class="tabber__tab" role="tab" id="tabber-Italic_label-label" href="#tabber-Italic_label" aria-controls="tabber-Italic_label"><i>Italic label</i></a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Bold_label" aria-labelledby="tabber-Bold_label-label"><p>Body of the bold-labeled tab.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Italic_label" aria-labelledby="tabber-Italic_label-label"><p class="mw-empty-elt">
-</p><p>Body of the italic-labeled tab.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Italic_label" aria-labelledby="tabber-Italic_label-label"><p>Body of the italic-labeled tab.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -196,11 +180,9 @@ Content.
 Content.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Bold-label" href="#tabber-Bold" aria-controls="tabber-Bold"><b>Bold</b></a><a class="tabber__tab" role="tab" id="tabber-Italic-label" href="#tabber-Italic" aria-controls="tabber-Italic"><i>Italic</i></a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Bold" aria-labelledby="tabber-Bold-label"><p class="mw-empty-elt">
-</p><p>Content.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Bold-label" href="#tabber-Bold" aria-controls="tabber-Bold"><b>Bold</b></a><a class="tabber__tab" role="tab" id="tabber-Italic-label" href="#tabber-Italic" aria-controls="tabber-Italic"><i>Italic</i></a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Bold" aria-labelledby="tabber-Bold-label"><p>Content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Italic" aria-labelledby="tabber-Italic-label"><p class="mw-empty-elt">
-</p><p>Content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Italic" aria-labelledby="tabber-Italic-label"><p>Content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -218,11 +200,9 @@ Content.
 Content.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B-label" href="#tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B" aria-controls="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B">&#39;&#39;&#39;Bold&#39;&#39;&#39;</a><a class="tabber__tab" role="tab" id="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B-label" href="#tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B" aria-controls="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B">&#39;&#39;Italic&#39;&#39;</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B" aria-labelledby="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B-label"><p class="mw-empty-elt">
-</p><p>Content.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B-label" href="#tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B" aria-controls="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B">&#39;&#39;&#39;Bold&#39;&#39;&#39;</a><a class="tabber__tab" role="tab" id="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B-label" href="#tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B" aria-controls="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B">&#39;&#39;Italic&#39;&#39;</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B" aria-labelledby="tabber-.26.23039.3B.26.23039.3B.26.23039.3BBold.26.23039.3B.26.23039.3B.26.23039.3B-label"><p>Content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B" aria-labelledby="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B-label"><p class="mw-empty-elt">
-</p><p>Content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B" aria-labelledby="tabber-.26.23039.3B.26.23039.3BItalic.26.23039.3B.26.23039.3B-label"><p>Content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -240,11 +220,9 @@ A.
 B.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="Alpha-label" href="#Alpha" aria-controls="Alpha">Alpha</a><a class="tabber__tab" role="tab" id="Beta-label" href="#Beta" aria-controls="Beta">Beta</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="Alpha" aria-labelledby="Alpha-label"><p class="mw-empty-elt">
-</p><p>A.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="Alpha-label" href="#Alpha" aria-controls="Alpha">Alpha</a><a class="tabber__tab" role="tab" id="Beta-label" href="#Beta" aria-controls="Beta">Beta</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="Alpha" aria-labelledby="Alpha-label"><p>A.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="Beta" aria-labelledby="Beta-label"><p class="mw-empty-elt">
-</p><p>B.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="Beta" aria-labelledby="Beta-label"><p>B.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -274,11 +252,9 @@ First content.
 Second content.
 </tabber>
 !! html
-<div class="tabber tabber--init tabber--wrap"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p class="mw-empty-elt">
-</p><p>First content.
+<div class="tabber tabber--init tabber--wrap"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p>First content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p class="mw-empty-elt">
-</p><p>Second content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p>Second content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -297,11 +273,9 @@ First content.
 Second content.
 </tabber>
 !! html
-<div class="tabber tabber--init tabber--wrap"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p class="mw-empty-elt">
-</p><p>First content.
+<div class="tabber tabber--init tabber--wrap"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p>First content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p class="mw-empty-elt">
-</p><p>Second content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p>Second content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -320,11 +294,9 @@ First content.
 Second content.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p class="mw-empty-elt">
-</p><p>First content.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-First-label" href="#tabber-First" aria-controls="tabber-First">First</a><a class="tabber__tab" role="tab" id="tabber-Second-label" href="#tabber-Second" aria-controls="tabber-Second">Second</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-First" aria-labelledby="tabber-First-label"><p>First content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p class="mw-empty-elt">
-</p><p>Second content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Second" aria-labelledby="tabber-Second-label"><p>Second content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -348,20 +320,15 @@ Content.
 Content.
 </tabber>
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Player.26.23039.3Bs_stats-label" href="#tabber-Player.26.23039.3Bs_stats" aria-controls="tabber-Player.26.23039.3Bs_stats">Player's stats</a><a class="tabber__tab" role="tab" id="tabber-A_.26quot.3Bquoted.26quot.3B_label-label" href="#tabber-A_.26quot.3Bquoted.26quot.3B_label" aria-controls="tabber-A_.26quot.3Bquoted.26quot.3B_label">A "quoted" label</a><a class="tabber__tab" role="tab" id="tabber-Level_.282.29-label" href="#tabber-Level_.282.29" aria-controls="tabber-Level_.282.29">Level (2)</a><a class="tabber__tab" role="tab" id="tabber-Stats.26amp.3B.23160.3B:_Level-label" href="#tabber-Stats.26amp.3B.23160.3B:_Level" aria-controls="tabber-Stats.26amp.3B.23160.3B:_Level">Stats&#160;: Level</a><a class="tabber__tab" role="tab" id="tabber-Non.26amp.3B.23160.3Bbreaking-label" href="#tabber-Non.26amp.3B.23160.3Bbreaking" aria-controls="tabber-Non.26amp.3B.23160.3Bbreaking">Non&#160;breaking</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Player.26.23039.3Bs_stats" aria-labelledby="tabber-Player.26.23039.3Bs_stats-label"><p class="mw-empty-elt">
-</p><p>Content.
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Player.26.23039.3Bs_stats-label" href="#tabber-Player.26.23039.3Bs_stats" aria-controls="tabber-Player.26.23039.3Bs_stats">Player's stats</a><a class="tabber__tab" role="tab" id="tabber-A_.26quot.3Bquoted.26quot.3B_label-label" href="#tabber-A_.26quot.3Bquoted.26quot.3B_label" aria-controls="tabber-A_.26quot.3Bquoted.26quot.3B_label">A "quoted" label</a><a class="tabber__tab" role="tab" id="tabber-Level_.282.29-label" href="#tabber-Level_.282.29" aria-controls="tabber-Level_.282.29">Level (2)</a><a class="tabber__tab" role="tab" id="tabber-Stats.26amp.3B.23160.3B:_Level-label" href="#tabber-Stats.26amp.3B.23160.3B:_Level" aria-controls="tabber-Stats.26amp.3B.23160.3B:_Level">Stats&#160;: Level</a><a class="tabber__tab" role="tab" id="tabber-Non.26amp.3B.23160.3Bbreaking-label" href="#tabber-Non.26amp.3B.23160.3Bbreaking" aria-controls="tabber-Non.26amp.3B.23160.3Bbreaking">Non&#160;breaking</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Player.26.23039.3Bs_stats" aria-labelledby="tabber-Player.26.23039.3Bs_stats-label"><p>Content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-A_.26quot.3Bquoted.26quot.3B_label" aria-labelledby="tabber-A_.26quot.3Bquoted.26quot.3B_label-label"><p class="mw-empty-elt">
-</p><p>Content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-A_.26quot.3Bquoted.26quot.3B_label" aria-labelledby="tabber-A_.26quot.3Bquoted.26quot.3B_label-label"><p>Content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Level_.282.29" aria-labelledby="tabber-Level_.282.29-label"><p class="mw-empty-elt">
-</p><p>Content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Level_.282.29" aria-labelledby="tabber-Level_.282.29-label"><p>Content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Stats.26amp.3B.23160.3B:_Level" aria-labelledby="tabber-Stats.26amp.3B.23160.3B:_Level-label"><p class="mw-empty-elt">
-</p><p>Content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Stats.26amp.3B.23160.3B:_Level" aria-labelledby="tabber-Stats.26amp.3B.23160.3B:_Level-label"><p>Content.
 </p>
-<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Non.26amp.3B.23160.3Bbreaking" aria-labelledby="tabber-Non.26amp.3B.23160.3Bbreaking-label"><p class="mw-empty-elt">
-</p><p>Content.
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Non.26amp.3B.23160.3Bbreaking" aria-labelledby="tabber-Non.26amp.3B.23160.3Bbreaking-label"><p>Content.
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -393,8 +360,7 @@ Lua render passes wrapper attributes through the tag sanitizer
 !! wikitext
 {{#invoke:TabberNeueLuaAttrs|main}}
 !! html
-<div class="tabber tabber--init tabber--wrap lua-class" id="lua-id" data-x="lua-data"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Alpha-label" href="#tabber-Alpha" aria-controls="tabber-Alpha">Alpha</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Alpha" aria-labelledby="tabber-Alpha-label"><p class="mw-empty-elt">
-</p><p>A content
+<div class="tabber tabber--init tabber--wrap lua-class" id="lua-id" data-x="lua-data"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Alpha-label" href="#tabber-Alpha" aria-controls="tabber-Alpha">Alpha</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Alpha" aria-labelledby="tabber-Alpha-label"><p>A content
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -404,8 +370,7 @@ Lua render drops event handlers and neutralises unsafe attribute values
 !! wikitext
 {{#invoke:TabberNeueLuaAttrs|unsafe}}
 !! html
-<div class="tabber tabber--init" style="/* insecure input */" id="a.22.3E.3Cscript.3Ealert.281.29.3C.2Fscript.3E"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Alpha-label" href="#tabber-Alpha" aria-controls="tabber-Alpha">Alpha</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Alpha" aria-labelledby="tabber-Alpha-label"><p class="mw-empty-elt">
-</p><p>A content
+<div class="tabber tabber--init" style="/* insecure input */" id="a.22.3E.3Cscript.3Ealert.281.29.3C.2Fscript.3E"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Alpha-label" href="#tabber-Alpha" aria-controls="tabber-Alpha">Alpha</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Alpha" aria-labelledby="tabber-Alpha-label"><p>A content
 </p>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
@@ -415,8 +380,36 @@ Lua render without the attributes argument stays backward compatible
 !! wikitext
 {{#invoke:TabberNeueLuaAttrs|noattrs}}
 !! html
-<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Alpha-label" href="#tabber-Alpha" aria-controls="tabber-Alpha">Alpha</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Alpha" aria-labelledby="tabber-Alpha-label"><p class="mw-empty-elt">
-</p><p>A content
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Alpha-label" href="#tabber-Alpha" aria-controls="tabber-Alpha">Alpha</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Alpha" aria-labelledby="tabber-Alpha-label"><p>A content
 </p>
+<p class="mw-empty-elt"></p></div></div></div>
+!! end
+
+!! test
+TabberNeue: lists at the start of a tab keep their list elements and get no empty paragraph before them (#151, #253)
+!! wikitext
+<tabber>
+Bullets=
+* a
+* b
+|-|
+After bold text=
+'''Heading text'''
+# one
+# two
+|-|
+Numbers=
+# three
+# four
+</tabber>
+!! html
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-Bullets-label" href="#tabber-Bullets" aria-controls="tabber-Bullets">Bullets</a><a class="tabber__tab" role="tab" id="tabber-After_bold_text-label" href="#tabber-After_bold_text" aria-controls="tabber-After_bold_text">After bold text</a><a class="tabber__tab" role="tab" id="tabber-Numbers-label" href="#tabber-Numbers" aria-controls="tabber-Numbers">Numbers</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Bullets" aria-labelledby="tabber-Bullets-label"><ul><li>a</li>
+<li>b</li></ul>
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-After_bold_text" aria-labelledby="tabber-After_bold_text-label"><p><b>Heading text</b>
+</p>
+<ol><li>one</li>
+<li>two</li></ol>
+<p class="mw-empty-elt"></p></div><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-Numbers" aria-labelledby="tabber-Numbers-label"><ol><li>three</li>
+<li>four</li></ol>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
