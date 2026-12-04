@@ -16,7 +16,10 @@ use MediaWikiIntegrationTestCase;
 class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 
 	private function makeRegistry( bool $parseTabName = false, bool $addTabPrefix = true ): TabIdRegistry {
-		return new TabIdRegistry( new TabberOptions( $parseTabName, $addTabPrefix ) );
+		return new TabIdRegistry(
+			new TabberOptions( $parseTabName, $addTabPrefix ),
+			$this->getServiceContainer()->getTitleParser()
+		);
 	}
 
 	private function makeParserOutputStub(): ParserOutput {
@@ -63,6 +66,47 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame( 'Same', $first->base );
 		$this->assertSame( 'Same_2', $second->base );
 		$this->assertSame( 'Same_3', $third->base );
+	}
+
+	/**
+	 * A label that equals an ID given to an earlier duplicate gets the next
+	 * free suffix, as headings do, rather than a repeated ID.
+	 *
+	 * @covers ::generateUniqueId
+	 */
+	public function testSuffixesSkipIdsAlreadyUsed(): void {
+		$registry = $this->makeRegistry();
+		$po = $this->makeParserOutputStub();
+
+		$ids = array_map(
+			static fn ( string $label ) => $registry->generateUniqueId( $label, $po )->base,
+			[ 'A', 'A', 'A_2', 'A' ]
+		);
+
+		$this->assertSame( [ 'A', 'A_2', 'A_2_2', 'A_3' ], $ids );
+	}
+
+	/**
+	 * IDs are made from the label's text the way core makes heading IDs.
+	 *
+	 * @covers ::generateUniqueId
+	 * @dataProvider provideHeadingStyleIds
+	 */
+	public function testIdsAreMadeLikeHeadingIds( string $labelHtml, string $expected ): void {
+		$id = $this->makeRegistry()->generateUniqueId( $labelHtml, $this->makeParserOutputStub() );
+
+		$this->assertSame( $expected, $id->base );
+	}
+
+	public static function provideHeadingStyleIds(): array {
+		return [
+			'entities are decoded' => [ 'Q&amp;A', 'Q&A' ],
+			'quotes are decoded' => [ 'Say &quot;hi&quot;', 'Say_"hi"' ],
+			'named entities are decoded' => [ 'caf&eacute;', 'café' ],
+			'non-breaking spaces become underscores' => [ 'A&#160;: B', 'A_:_B' ],
+			'runs of spaces and underscores collapse' => [ 'a  _ b', 'a_b' ],
+			'tags are removed' => [ '<b>Bold</b> label', 'Bold_label' ],
+		];
 	}
 
 	/**

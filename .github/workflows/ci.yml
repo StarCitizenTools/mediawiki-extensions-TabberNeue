@@ -106,7 +106,11 @@ jobs:
           {"mw": "REL1_47", "php": "8.5", "coverage": "none", "experimental": false},
           {"mw": "master", "php": "8.6", "coverage": "none", "experimental": true}
         ]
-      runner: ubuntu-24.04-arm
+      # The Lua tests need mw.ext.tabber, and the footnote test needs Cite.
+      extra-extensions: Scribunto Cite
+      # Scribunto's LuaStandalone engine ships x86-64 binaries only, so this
+      # job cannot run on the arm runner the others use.
+      runner: ubuntu-latest
 
   test-parser:
     needs: changes

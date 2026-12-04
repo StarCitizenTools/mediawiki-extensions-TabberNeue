@@ -22,6 +22,9 @@
 	"AutoloadNamespaces": {
 		"MediaWiki\\Extension\\TabberNeue\\": "includes/"
 	},
+	"TestAutoloadNamespaces": {
+		"MediaWiki\\Extension\\TabberNeue\\Tests\\": "tests/phpunit/"
+	},
 	"TrackingCategories": [
 		"tabberneue-tabber-category",
 		"tabberneue-tabbertransclude-category"
@@ -216,6 +219,29 @@
 	},
 	"ServiceWiringFiles": [
 		"includes/ServiceWiring.php"
+	],
+	"ParsoidModules": [
+		{
+			"name": "TabberNeue",
+			"PFragmentTypes": [
+				"MediaWiki\\Extension\\TabberNeue\\Parsoid\\TabberPFragment"
+			],
+			"tags": [
+				{
+					"name": "tabber",
+					"handler": {
+						"class": "MediaWiki\\Extension\\TabberNeue\\Parsoid\\TabberTagHandler",
+						"services": [
+							"TabberNeue.TabSegmentSplitter",
+							"TabberNeue.TabberDomBuilder"
+						]
+					},
+					"options": {
+						"outputHasCoreMwDomSpecMarkup": true
+					}
+				}
+			]
+		}
 	],
 	"attributes": {
 		"CodeMirror": {

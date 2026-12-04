@@ -34,6 +34,7 @@ class ParserTestGlobalsHandler implements ParserTestGlobalsHook {
 			// TabberRenderer reads wgTabberNeueEnableTabWrap at construction, so it
 			// must be reset before the handlers that depend on it pick it up.
 			$services->resetServiceForTesting( 'TabberNeue.TabberRenderer' );
+			$services->resetServiceForTesting( 'TabberNeue.TabberDomBuilder' );
 			$services->resetServiceForTesting( 'TabberNeue.TabberHandler' );
 			$services->resetServiceForTesting( 'TabberNeue.TabberTranscludeHandler' );
 			// HookContainer caches hook handler objects (including the Hooks class
