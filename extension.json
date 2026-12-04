@@ -194,6 +194,7 @@
 		}
 	},
 	"Hooks": {
+		"ParserAfterTidy": "TabberParserAfterTidyHooks",
 		"ParserFirstCallInit": "TabberHooks",
 		"ParserTestGlobals": "TabberParserTestHooks",
 		"ScribuntoExternalLibraries": "MediaWiki\\Extension\\TabberNeue\\Hooks::onScribuntoExternalLibraries"
@@ -205,6 +206,9 @@
 				"TabberNeue.TabberHandler",
 				"TabberNeue.TabberTranscludeHandler"
 			]
+		},
+		"TabberParserAfterTidyHooks": {
+			"class": "MediaWiki\\Extension\\TabberNeue\\Hook\\ParserAfterTidyHandler"
 		},
 		"TabberParserTestHooks": {
 			"class": "MediaWiki\\Extension\\TabberNeue\\Hook\\ParserTestGlobalsHandler"
