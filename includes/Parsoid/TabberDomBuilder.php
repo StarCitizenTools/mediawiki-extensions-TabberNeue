@@ -63,13 +63,20 @@ class TabberDomBuilder {
 	 * @param list<array{label:string|PFragment,content:string|PFragment|DocumentFragment|Closure}> $tabs
 	 * @param array<string,string> $args The tabber's attributes
 	 * @param string $trackingCategory Message key of the tracking category to add
+	 * @param bool $idsBeforeContent Give every tab its ID before making any
+	 *  content, as the legacy parser does for <tabbertransclude>. Otherwise a
+	 *  tab gets its ID after its content, as the legacy parser does for
+	 *  <tabber>. Content can hold tabbers, which take IDs too, so the order
+	 *  decides which tab gets an ID and which gets a suffix.
 	 */
 	public function build(
 		ParsoidExtensionAPI $extApi,
 		array $tabs,
 		array $args,
-		string $trackingCategory = TabberRenderer::TABBER_TRACKING_CATEGORY
+		string $trackingCategory = TabberRenderer::TABBER_TRACKING_CATEGORY,
+		bool $idsBeforeContent = false
 	): DocumentFragment {
+		$doc = $extApi->getTopLevelDoc();
 		$tabModels = [];
 		$labels = [];
 		$contents = [];
@@ -78,18 +85,24 @@ class TabberDomBuilder {
 			if ( $label === null ) {
 				continue;
 			}
-			$content = $tab['content'] instanceof Closure ? ( $tab['content'] )() : $tab['content'];
-			if ( !$content instanceof DocumentFragment ) {
-				$content = $this->parseContent( $extApi, $content );
+			if ( $idsBeforeContent ) {
+				$id = $this->generateUniqueId( $doc, $label );
+				$content = $tab['content'];
+			} else {
+				$content = $this->makeContent( $extApi, $tab['content'] );
+				$id = $this->generateUniqueId( $doc, $label );
 			}
-			// After the content, which can hold tabbers that take IDs too. The
-			// legacy parser uses the same order, so the IDs match.
-			$id = $this->generateUniqueId( $extApi->getTopLevelDoc(), $label );
 			// The template gets empty labels and panels. The parsed DOM is put in
 			// afterwards, so it never goes through the template as HTML.
 			$tabModels[] = new TabModel( $id, '', '' );
 			$labels[] = $label;
 			$contents[] = $content;
+		}
+		if ( $idsBeforeContent ) {
+			$contents = array_map(
+				fn ( $content ) => $this->makeContent( $extApi, $content ),
+				$contents
+			);
 		}
 
 		if ( $tabModels === [] ) {
@@ -154,6 +167,16 @@ class TabberDomBuilder {
 			'parseOpts' => [ 'extTag' => 'tabber', 'context' => 'inline' ],
 		], false );
 		return self::hasContent( $label ) ? $label : null;
+	}
+
+	private function makeContent(
+		ParsoidExtensionAPI $extApi,
+		string|PFragment|DocumentFragment|Closure $content
+	): DocumentFragment {
+		if ( $content instanceof Closure ) {
+			$content = $content();
+		}
+		return $content instanceof DocumentFragment ? $content : $this->parseContent( $extApi, $content );
 	}
 
 	private function parseContent( ParsoidExtensionAPI $extApi, string|PFragment $rawContent ): DocumentFragment {

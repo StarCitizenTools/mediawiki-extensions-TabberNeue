@@ -155,6 +155,20 @@ class TabberTranscludeTagHandlerTest extends PageParsingTestCase {
 	}
 
 	/**
+	 * As with the legacy parser, every tab gets its ID before any page is
+	 * rendered, so a tabber on the first tab's page can't take an ID that a
+	 * link to the outer tab expects.
+	 */
+	public function testOuterTabsGetTheirIdsBeforeTabbersOnTheFirstPage(): void {
+		$this->editPage( self::PAGE_A, "<tabber>\nB=\nInner tab on page A.\n</tabber>" );
+		$wikitext = self::tabbertransclude( self::PAGE_A . '|A', self::PAGE_B . '|B' );
+
+		$expected = [ 'tabber-A', 'tabber-B', 'tabber-B_2' ];
+		$this->assertSame( $expected, $this->getTabIds( $this->parseToHtml( $wikitext ) ) );
+		$this->assertSame( $expected, $this->getTabIds( $this->parseToHtml( $wikitext, false ) ) );
+	}
+
+	/**
 	 * The hooks take a legacy Parser, so only the legacy parser runs them.
 	 */
 	public function testLazyLoadedTabHooksRunOnlyWithTheLegacyParser(): void {

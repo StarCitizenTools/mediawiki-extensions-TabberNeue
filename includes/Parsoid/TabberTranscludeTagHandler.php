@@ -69,7 +69,8 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 			$extApi,
 			$tabs,
 			$extApi->extArgsToArray( $extArgs ),
-			TabberRenderer::TABBERTRANSCLUDE_TRACKING_CATEGORY
+			TabberRenderer::TABBERTRANSCLUDE_TRACKING_CATEGORY,
+			idsBeforeContent: true
 		);
 	}
 
