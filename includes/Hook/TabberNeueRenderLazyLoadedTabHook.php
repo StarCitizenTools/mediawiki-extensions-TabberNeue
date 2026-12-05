@@ -10,6 +10,10 @@ use MediaWiki\Title\Title;
  * Hook fired when TabberNeue renders the placeholder for a lazy-loaded
  * transclusion tab (every tab except the first).
  *
+ * Only the legacy parser runs this hook. Under Parsoid, <tabbertransclude> is
+ * rendered without a legacy Parser to pass, and lazy-loaded tabs get the
+ * default placeholder.
+ *
  * Replaces the legacy untyped `TabberNeueRenderLazyLoadedTab` hook that
  * passed $innerContentHtml by reference. Handlers of this typed
  * interface set $result to replacement HTML, or leave it null to keep

@@ -39,6 +39,18 @@ class LazyTransclusionRenderer {
 			$parser->getOutput()->recordOption( 'tabberneuelazyupdated' );
 		}
 
+		return $this->renderPlaceholder( $title, $resultHtml );
+	}
+
+	/**
+	 * The placeholder the frontend replaces with the page's content. Under
+	 * Parsoid, TabberTranscludeTagHandler uses it directly with a link to the
+	 * page as $innerHtml, because the hooks above take a legacy Parser.
+	 *
+	 * @param Title $title The transcluded page
+	 * @param string $innerHtml HTML shown until the content loads
+	 */
+	public function renderPlaceholder( Title $title, string $innerHtml ): string {
 		return Html::rawElement(
 			'div',
 			[
@@ -46,7 +58,7 @@ class LazyTransclusionRenderer {
 				'data-mw-tabber-page' => $title->getPrefixedText(),
 				'data-mw-tabber-revision' => $title->getLatestRevID(),
 			],
-			$resultHtml
+			$innerHtml
 		);
 	}
 

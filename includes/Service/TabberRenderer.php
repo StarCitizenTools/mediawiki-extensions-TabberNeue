@@ -14,6 +14,7 @@ class TabberRenderer {
 	public const MODULES = [ 'ext.tabberNeue' ];
 	public const MODULE_STYLES = [ 'ext.tabberNeue.init.styles' ];
 	public const TABBER_TRACKING_CATEGORY = 'tabberneue-tabber-category';
+	public const TABBERTRANSCLUDE_TRACKING_CATEGORY = 'tabberneue-tabbertransclude-category';
 
 	public function __construct(
 		private readonly TemplateParser $templateParser,

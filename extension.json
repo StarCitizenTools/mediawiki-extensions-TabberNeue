@@ -239,6 +239,22 @@
 					"options": {
 						"outputHasCoreMwDomSpecMarkup": true
 					}
+				},
+				{
+					"name": "tabbertransclude",
+					"handler": {
+						"class": "MediaWiki\\Extension\\TabberNeue\\Parsoid\\TabberTranscludeTagHandler",
+						"services": [
+							"TabberNeue.TabSegmentSplitter",
+							"TabberNeue.TransclusionTitleResolver",
+							"TabberNeue.LazyTransclusionRenderer",
+							"LinkRenderer",
+							"TabberNeue.TabberDomBuilder"
+						]
+					},
+					"options": {
+						"outputHasCoreMwDomSpecMarkup": true
+					}
 				}
 			]
 		}

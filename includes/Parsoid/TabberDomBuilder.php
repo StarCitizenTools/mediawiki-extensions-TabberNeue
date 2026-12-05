@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\TabberNeue\Parsoid;
 
+use Closure;
 use MediaWiki\Extension\TabberNeue\Config\TabberOptions;
 use MediaWiki\Extension\TabberNeue\DataModel\TabId;
 use MediaWiki\Extension\TabberNeue\DataModel\TabModel;
@@ -21,7 +22,8 @@ use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
 use Wikimedia\Parsoid\Fragments\PFragment;
 
 /**
- * Builds a tabber in Parsoid, for <tabber> and for mw.ext.tabber.render. Tab
+ * Builds a tabber in Parsoid, for <tabber>, <tabbertransclude> and
+ * mw.ext.tabber.render. Tab
  * labels and content are parsed by Parsoid as part of the page, so headings,
  * references and links in them work as they do anywhere else on it.
  */
@@ -53,13 +55,28 @@ class TabberDomBuilder {
 
 	/**
 	 * A label given as a PFragment is always parsed, because it holds markup
-	 * that has no plain text form.
+	 * that has no plain text form. Content is wikitext, or a DocumentFragment
+	 * used as it is. Content given as a Closure that returns either is only
+	 * made for tabs that are kept, in order.
 	 *
 	 * @param ParsoidExtensionAPI $extApi
-	 * @param list<array{label:string|PFragment,content:string|PFragment}> $tabs Unparsed labels and content
+	 * @param list<array{label:string|PFragment,content:string|PFragment|DocumentFragment|Closure}> $tabs
 	 * @param array<string,string> $args The tabber's attributes
+	 * @param string $trackingCategory Message key of the tracking category to add
+	 * @param bool $idsBeforeContent Give every tab its ID before making any
+	 *  content, as the legacy parser does for <tabbertransclude>. Otherwise a
+	 *  tab gets its ID after its content, as the legacy parser does for
+	 *  <tabber>. Content can hold tabbers, which take IDs too, so the order
+	 *  decides which tab gets an ID and which gets a suffix.
 	 */
-	public function build( ParsoidExtensionAPI $extApi, array $tabs, array $args ): DocumentFragment {
+	public function build(
+		ParsoidExtensionAPI $extApi,
+		array $tabs,
+		array $args,
+		string $trackingCategory = TabberRenderer::TABBER_TRACKING_CATEGORY,
+		bool $idsBeforeContent = false
+	): DocumentFragment {
+		$doc = $extApi->getTopLevelDoc();
 		$tabModels = [];
 		$labels = [];
 		$contents = [];
@@ -68,15 +85,24 @@ class TabberDomBuilder {
 			if ( $label === null ) {
 				continue;
 			}
-			$content = $this->parseContent( $extApi, $tab['content'] );
-			// After the content, which can hold tabbers that take IDs too. The
-			// legacy parser uses the same order, so the IDs match.
-			$id = $this->generateUniqueId( $extApi->getTopLevelDoc(), $label );
+			if ( $idsBeforeContent ) {
+				$id = $this->generateUniqueId( $doc, $label );
+				$content = $tab['content'];
+			} else {
+				$content = $this->makeContent( $extApi, $tab['content'] );
+				$id = $this->generateUniqueId( $doc, $label );
+			}
 			// The template gets empty labels and panels. The parsed DOM is put in
 			// afterwards, so it never goes through the template as HTML.
 			$tabModels[] = new TabModel( $id, '', '' );
 			$labels[] = $label;
 			$contents[] = $content;
+		}
+		if ( $idsBeforeContent ) {
+			$contents = array_map(
+				fn ( $content ) => $this->makeContent( $extApi, $content ),
+				$contents
+			);
 		}
 
 		if ( $tabModels === [] ) {
@@ -100,7 +126,7 @@ class TabberDomBuilder {
 			TabberRenderer::MODULE_STYLES
 		);
 		$metadata->appendOutputStrings( ContentMetadataCollectorStringSets::MODULE, TabberRenderer::MODULES );
-		$extApi->addTrackingCategory( TabberRenderer::TABBER_TRACKING_CATEGORY );
+		$extApi->addTrackingCategory( $trackingCategory );
 		// A tab's ID depends on the tabs before it on the page. A selective update
 		// re-renders only part of a page, so it would count again from nothing and
 		// could repeat an ID. The legacy parser prevents selective updates too.
@@ -141,6 +167,16 @@ class TabberDomBuilder {
 			'parseOpts' => [ 'extTag' => 'tabber', 'context' => 'inline' ],
 		], false );
 		return self::hasContent( $label ) ? $label : null;
+	}
+
+	private function makeContent(
+		ParsoidExtensionAPI $extApi,
+		string|PFragment|DocumentFragment|Closure $content
+	): DocumentFragment {
+		if ( $content instanceof Closure ) {
+			$content = $content();
+		}
+		return $content instanceof DocumentFragment ? $content : $this->parseContent( $extApi, $content );
 	}
 
 	private function parseContent( ParsoidExtensionAPI $extApi, string|PFragment $rawContent ): DocumentFragment {

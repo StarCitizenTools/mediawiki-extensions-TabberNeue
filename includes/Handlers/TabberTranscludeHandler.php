@@ -74,7 +74,7 @@ class TabberTranscludeHandler {
 		}
 
 		return $this->renderer->render(
-			$tabModels, $args, $parser, 'tabberneue-tabbertransclude-category'
+			$tabModels, $args, $parser, TabberRenderer::TABBERTRANSCLUDE_TRACKING_CATEGORY
 		);
 	}
 
