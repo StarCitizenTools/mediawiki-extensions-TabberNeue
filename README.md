@@ -79,6 +79,8 @@ Tab content I goes here.
 </tabber>
 ```
 
+This works with both the legacy parser and Parsoid. Under Parsoid, a `{{#tag:tabber}}` written directly inside another `{{#tag:tabber}}` loses tabs; see [`{{#tag:tabber}}` inside `{{#tag:tabber}}`](#tagtabber-inside-tagtabber).
+
 ### Transclusion
 With the transclusion mode, the syntax is different, and it's more similar to `<gallery>` syntax.
 
@@ -188,6 +190,26 @@ Second Tab Title=
 Second tab content.
 |id=my-tabber|class=my-class}}
 ```
+
+## Parsoid
+TabberNeue renders `<tabber>`, `<tabbertransclude>` and `mw.ext.tabber.render` natively in Parsoid, so headings, links and references in tabs work as they do anywhere else on the page. Two things work differently from the legacy parser, both because of how MediaWiki expands templates for Parsoid.
+
+### Template parameters inside `<tabber>`
+In a template, Parsoid doesn't replace template parameters such as `{{{1}}}` inside a `<tabber>` tag. This applies to every extension tag; `<ref>` behaves the same way. Use `{{#tag:tabber}}` in templates instead:
+```
+{{#tag:tabber|
+First Tab Title={{{1}}}
+{{!}}-{{!}}
+Second Tab Title={{{2}}}
+}}
+```
+Parsoid's linter reports templates that rely on the old behaviour as `template-arg-in-extension-tag`. With the [Linter](https://www.mediawiki.org/wiki/Extension:Linter) extension, they're listed on Special:LintErrors.
+
+### `{{#tag:tabber}}` inside `{{#tag:tabber}}`
+Under Parsoid, a `{{#tag:tabber}}` written directly inside another `{{#tag:tabber}}` loses tabs. MediaWiki turns the inner tabber back into `<tabber>` wikitext, so the outer tabber ends at the inner one's `</tabber>`. One level of `{{#tag:tabber}}` inside `<tabber>`, as in [Nested tabbers](#nested-tabbers), works. For deeper nesting, do one of these:
+* Put each inner tabber in its own template, as a `<tabber>` tag.
+* Build the tabbers in Lua with `mw.ext.tabber.render`, which nests to any depth.
+* Set `$wgReturnExperimentalPFragmentTypes = [ 'ExtTagPFragment' ];`. This experimental MediaWiki setting keeps nested tags intact for Parsoid ([T391624](https://phabricator.wikimedia.org/T391624)).
 
 ## Configurations
 Name | Description | Values | Default

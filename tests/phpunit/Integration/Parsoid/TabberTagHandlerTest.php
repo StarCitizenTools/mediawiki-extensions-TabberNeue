@@ -213,6 +213,42 @@ class TabberTagHandlerTest extends PageParsingTestCase {
 		];
 	}
 
+	/**
+	 * Parsoid doesn't replace template parameters inside a <tabber> tag, but
+	 * {{#tag:tabber}} gets them, as the README suggests for templates.
+	 */
+	public function testTemplateParametersReachTabsThroughTheTagParserFunction(): void {
+		$this->editPage(
+			'Template:TabberNeue params',
+			'{{#tag:tabber|First={{{1}}}{{!}}-{{!}}Second={{{2}}}}}'
+		);
+		$wikitext = '{{TabberNeue params|one|two}}';
+
+		foreach ( [ true, false ] as $useParsoid ) {
+			$panels = array_map(
+				static fn ( $panel ) => trim( $panel->textContent ),
+				$this->querySelectorAll( $this->parseToHtml( $wikitext, $useParsoid ), '.tabber__panel' )
+			);
+			$this->assertSame( [ 'one', 'two' ], $panels, $useParsoid ? 'Parsoid' : 'legacy parser' );
+		}
+	}
+
+	/**
+	 * For Parsoid, MediaWiki turns a {{#tag:tabber}} nested in another back
+	 * into <tabber> wikitext, which ends the outer tabber early, unless its
+	 * experimental ExtTagPFragment type is on (T391624), as the README suggests.
+	 */
+	public function testNestedTagParserFunctionsWorkWithExtTagFragments(): void {
+		$this->overrideConfigValue( 'ReturnExperimentalPFragmentTypes', [ 'ExtTagPFragment' ] );
+		$wikitext = "<tabber>\nOuter=\n{{#tag:tabber|Middle={{#tag:tabber|Inner=deep{{!}}-{{!}}Inner 2=deeper}}" .
+			"{{!}}-{{!}}Middle 2=x}}\n</tabber>";
+
+		// In document order: a tabber's tabs come before its panels' content.
+		$expected = [ 'tabber-Outer', 'tabber-Middle', 'tabber-Middle_2', 'tabber-Inner', 'tabber-Inner_2' ];
+		$this->assertSame( $expected, $this->getTabIds( $this->parseToHtml( $wikitext ) ) );
+		$this->assertSame( $expected, $this->getTabIds( $this->parseToHtml( $wikitext, false ) ) );
+	}
+
 	public function testWrapAttributeAddsTheWrapClass(): void {
 		$html = $this->parseToHtml( "<tabber wrap>\nA=\na\n</tabber>" );
 
