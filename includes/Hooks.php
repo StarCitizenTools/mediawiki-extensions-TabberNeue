@@ -7,7 +7,7 @@ namespace MediaWiki\Extension\TabberNeue;
 use MediaWiki\Extension\TabberNeue\Handlers\TabberHandler;
 use MediaWiki\Extension\TabberNeue\Handlers\TabberTranscludeHandler;
 use MediaWiki\Extension\TabberNeue\Scribunto\LuaLibrary;
-use MediaWiki\Hook\ParserFirstCallInitHook;
+use MediaWiki\Parser\Hook\ParserFirstCallInitHook;
 use MediaWiki\Parser\Parser;
 
 class Hooks implements ParserFirstCallInitHook {

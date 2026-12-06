@@ -55,6 +55,16 @@ class TabberComponentTabsTest extends MediaWikiIntegrationTestCase {
 	/**
 	 * @covers ::getTemplateData
 	 */
+	public function testCustomClassesFollowOursOnceEach(): void {
+		$tabs = new TabberComponentTabs( [], [ 'class' => ' custom  tabber extra custom ' ], true );
+
+		$attrs = $this->asAssoc( $tabs->getTemplateData()['array-attributes'] );
+		$this->assertSame( 'tabber tabber--init tabber--wrap custom extra', $attrs['class'] );
+	}
+
+	/**
+	 * @covers ::getTemplateData
+	 */
 	public function testCustomIdAndDataAttributes(): void {
 		$tabs = new TabberComponentTabs( [], [
 			'id' => 'my-tabber',

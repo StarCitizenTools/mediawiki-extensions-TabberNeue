@@ -259,7 +259,6 @@ ve.ui.MWTabberTranscludeDialog.prototype.focusFirstInvalidTab = function ( resul
 		this.tabContainer.setItem( tabPanel.panel );
 
 		// Focus the appropriate field
-		// eslint-disable-next-line es-x/no-array-prototype-includes
 		if ( result.invalidLabels.includes( firstInvalidIndex + 1 ) ) {
 			tabPanel.labelInput.focus();
 		} else {

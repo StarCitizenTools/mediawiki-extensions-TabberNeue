@@ -50,7 +50,8 @@ module.exports = defineConfig( [
 	// Code which runs in MediaWiki
 	{
 		files: [ 'modules/**' ],
-		extends: [ wikimedia( 'client/es6', 'mediawiki' ) ],
+		// 'client' follows the browser baseline of the MediaWiki version we require.
+		extends: [ wikimedia( 'client', 'mediawiki' ) ],
 		languageOptions: {
 			sourceType: 'module'
 		},
@@ -61,13 +62,7 @@ module.exports = defineConfig( [
 	},
 	{
 		files: [ 'modules/ext.tabberNeue/**' ],
-		extends: [ noJquery.configs[ 'flat/all' ] ],
-		languageOptions: {
-			ecmaVersion: 2017
-		},
-		rules: {
-			'es-x/no-async-functions': 'off'
-		}
+		extends: [ noJquery.configs[ 'flat/all' ] ]
 	},
 	{
 		files: [ 'modules/ve-tabberNeue/**' ],
