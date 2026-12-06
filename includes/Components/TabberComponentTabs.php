@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\TabberNeue\Components;
 
+use MediaWiki\Html\Html;
 use MediaWiki\Parser\Sanitizer;
 
 class TabberComponentTabs implements TabberComponent {
@@ -26,21 +27,25 @@ class TabberComponentTabs implements TabberComponent {
 	}
 
 	private function getAttributes(): array {
-		$class = 'tabber tabber--init';
-		if ( $this->wrap ) {
-			$class .= ' tabber--wrap';
-		}
 		$attributes = [
-			'class' => $class
+			'class' => [ 'tabber', 'tabber--init' ]
 		];
+		if ( $this->wrap ) {
+			Html::addClass( $attributes['class'], 'tabber--wrap' );
+		}
 
 		foreach ( $this->additionalAttributes as $attribute => $value ) {
 			$attribute = strtolower( (string)$attribute );
 			if ( !preg_match( self::ATTRIBUTE_NAME_REGEX, $attribute ) ) {
 				continue;
 			}
-			$attributes = Sanitizer::mergeAttributes( $attributes, [ $attribute => $value ] );
+			if ( $attribute === 'class' ) {
+				Html::addClass( $attributes['class'], (string)$value );
+			} else {
+				$attributes[$attribute] = $value;
+			}
 		}
+		$attributes['class'] = Html::expandClassList( $attributes['class'] );
 
 		$attributes = Sanitizer::validateTagAttributes( $attributes, 'div' );
 
