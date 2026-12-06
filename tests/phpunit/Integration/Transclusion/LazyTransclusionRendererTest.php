@@ -36,10 +36,7 @@ class LazyTransclusionRendererTest extends MediaWikiIntegrationTestCase {
 		$page = $this->getExistingTestPage( 'TabberNeueTestLazy_' . uniqid() );
 		$title = $page->getTitle();
 
-		$parser = $this->makeRealParser();
-		$frame = $parser->getPreprocessor()->newFrame();
-
-		$html = $this->makeRenderer()->render( $title, $parser, $frame );
+		$html = $this->makeRenderer()->render( $title, $this->makeRealParser() );
 
 		$this->assertStringContainsString( 'class="tabber__transclusion"', $html );
 		$this->assertStringContainsString(
@@ -54,39 +51,5 @@ class LazyTransclusionRendererTest extends MediaWikiIntegrationTestCase {
 		);
 		// The default inner content is a link to the transcluded page.
 		$this->assertStringContainsString( 'href=', $html );
-	}
-
-	/**
-	 * @covers ::render
-	 */
-	public function testRenderRecordsLazyUpdatedWhenLegacyHookMutates(): void {
-		$page = $this->getExistingTestPage( 'TabberNeueTestLazyHook_' . uniqid() );
-		$title = $page->getTitle();
-
-		$parser = $this->makeRealParser();
-		$frame = $parser->getPreprocessor()->newFrame();
-
-		// Register a temporary legacy hook handler that mutates the inner HTML.
-		$this->setTemporaryHook(
-			'TabberNeueRenderLazyLoadedTab',
-			static function ( &$innerContentHtml, $parser, $frame ) {
-				$innerContentHtml = '<span class="custom-lazy-content">replaced</span>';
-			}
-		);
-
-		// The renderer emits a deprecation when the legacy hook has handlers; that's
-		// expected behavior here, not a test failure.
-		$this->expectDeprecationAndContinue(
-			'/TabberNeueRenderLazyLoadedTab hook is deprecated/'
-		);
-
-		$html = $this->makeRenderer()->render( $title, $parser, $frame );
-
-		$this->assertStringContainsString( 'custom-lazy-content', $html );
-		$this->assertContains(
-			'tabberneuelazyupdated',
-			$parser->getOutput()->getUsedOptions(),
-			'tabberneuelazyupdated cache option should be recorded when handler mutates inner HTML'
-		);
 	}
 }

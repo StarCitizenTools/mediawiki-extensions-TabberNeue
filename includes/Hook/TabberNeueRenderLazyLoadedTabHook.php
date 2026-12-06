@@ -14,10 +14,8 @@ use MediaWiki\Title\Title;
  * rendered without a legacy Parser to pass, and lazy-loaded tabs get the
  * default placeholder.
  *
- * Replaces the legacy untyped `TabberNeueRenderLazyLoadedTab` hook that
- * passed $innerContentHtml by reference. Handlers of this typed
- * interface set $result to replacement HTML, or leave it null to keep
- * the default unchanged.
+ * Handlers set $result to replacement HTML, or leave it null to keep the
+ * default unchanged.
  */
 interface TabberNeueRenderLazyLoadedTabHook {
 
@@ -28,8 +26,7 @@ interface TabberNeueRenderLazyLoadedTabHook {
 	 * @param Parser $parser The parser running the current parse.
 	 * @param string|null &$result Set to replacement HTML to override the
 	 *   default. Leave null to keep the default (or let a later handler
-	 *   decide). Once a handler sets this to a non-null string the typed
-	 *   dispatch stops; the value is used and the legacy hook is skipped.
+	 *   decide).
 	 */
 	public function onTabberNeueRenderLazyLoadedTab(
 		string $defaultHtml,

@@ -94,7 +94,7 @@ class TabberTranscludeHandler {
 
 		$content = $isFirstTab
 			? $this->eagerRenderer->render( $title, $parser, $frame )
-			: $this->lazyRenderer->render( $title, $parser, $frame );
+			: $this->lazyRenderer->render( $title, $parser );
 
 		$this->templateRegistrar->register( $title, $parser );
 		return $content;
