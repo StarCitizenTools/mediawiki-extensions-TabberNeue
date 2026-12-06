@@ -7,7 +7,6 @@ use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
 use MediaWiki\Extension\TabberNeue\Service\TabberRenderer;
 use MediaWiki\Extension\TabberNeue\Transclusion\LazyTransclusionRenderer;
 use MediaWiki\Extension\TabberNeue\Transclusion\TransclusionTitleResolver;
-use MediaWiki\Linker\LinkRenderer;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
 use Wikimedia\Parsoid\DOM\DocumentFragment;
@@ -22,9 +21,6 @@ use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
  * show a placeholder that the frontend replaces with the page when the tab is
  * opened. Parsoid parses the first tab's page as part of this page, so its
  * headings and references work as they do anywhere else on it.
- *
- * The TabberNeueRenderLazyLoadedTab hooks take a legacy Parser, so they don't
- * run here: placeholders always show a link to their page.
  */
 class TabberTranscludeTagHandler extends ExtensionTagHandler {
 
@@ -32,7 +28,6 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 		private readonly TabSegmentSplitter $splitter,
 		private readonly TransclusionTitleResolver $titleResolver,
 		private readonly LazyTransclusionRenderer $lazyRenderer,
-		private readonly LinkRenderer $linkRenderer,
 		private readonly TabberDomBuilder $builder
 	) {
 	}
@@ -57,10 +52,7 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 					$this->addTemplate( $extApi, $title );
 					return $isFirst
 						? sprintf( '{{:%s}}', $title->getPrefixedText() )
-						: $extApi->htmlToDom( $this->lazyRenderer->renderPlaceholder(
-							$title,
-							$this->linkRenderer->makeLink( $title )
-						) );
+						: $extApi->htmlToDom( $this->lazyRenderer->render( $title ) );
 				},
 			];
 		}

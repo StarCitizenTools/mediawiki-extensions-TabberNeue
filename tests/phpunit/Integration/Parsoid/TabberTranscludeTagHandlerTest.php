@@ -3,7 +3,6 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\TabberNeue\Tests\Integration\Parsoid;
 
-use MediaWiki\Extension\TabberNeue\Hook\TabberNeueRenderLazyLoadedTabHook;
 use MediaWiki\Extension\TabberNeue\Tests\Integration\PageParsingTestCase;
 use MediaWiki\Parser\ParserOutputLinkTypes;
 use MediaWiki\Title\Title;
@@ -169,19 +168,31 @@ class TabberTranscludeTagHandlerTest extends PageParsingTestCase {
 	}
 
 	/**
-	 * The hooks take a legacy Parser, so only the legacy parser runs them.
+	 * Both parsers render placeholders through LazyTransclusionRenderer, so
+	 * TabberNeueRenderLazyLoadedTab handlers apply to both.
 	 */
-	public function testLazyLoadedTabHooksRunOnlyWithTheLegacyParser(): void {
+	public function testLazyLoadedTabHookRunsWithBothParsers(): void {
 		$this->setTemporaryHook(
-			TabberNeueRenderLazyLoadedTabHook::class,
-			static function ( string $defaultHtml, $title, $parser, ?string &$result ): void {
+			'TabberNeueRenderLazyLoadedTab',
+			static function ( string $defaultHtml, Title $title, ?string &$result ): void {
 				$result = '<span class="from-hook">From the hook</span>';
 			}
 		);
 		$wikitext = self::tabbertransclude( self::PAGE_A . '|A', self::PAGE_B . '|B' );
 
-		$this->assertCount( 1, $this->querySelectorAll( $this->parseToHtml( $wikitext, false ), '.from-hook' ) );
-		$this->assertSame( [], $this->querySelectorAll( $this->parseToHtml( $wikitext ), '.from-hook' ) );
+		foreach ( [ true, false ] as $useParsoid ) {
+			$placeholders = $this->querySelectorAll(
+				$this->parseToHtml( $wikitext, $useParsoid ),
+				'.tabber__transclusion'
+			);
+			$parserName = $useParsoid ? 'Parsoid' : 'legacy parser';
+			$this->assertCount( 1, $placeholders, $parserName );
+			$this->assertSame(
+				'From the hook',
+				trim( $placeholders[0]->textContent ),
+				$parserName
+			);
+		}
 	}
 
 	public function testReferencesInTheFirstTabGoInThePageReferenceList(): void {
