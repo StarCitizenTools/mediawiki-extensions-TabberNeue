@@ -219,9 +219,15 @@ class LuaLibraryTest extends PageParsingTestCase {
 	public function testTabIdsAreUniqueAcrossLuaAndTagTabbers(): void {
 		$lua = $this->invoke( 'return mw.ext.tabber.render( { { label = "A", content = "lua" } } )' );
 
-		$html = $this->parseToHtml( "<tabber>\nA=\ntag\n</tabber>\n\n$lua\n\n$lua" );
+		$wikitext = "<tabber>\nA=\ntag\n</tabber>\n\n$lua\n\n$lua";
 
-		$this->assertSame( [ 'tabber-A', 'tabber-A_2', 'tabber-A_3' ], $this->getTabIds( $html ) );
+		foreach ( [ true, false ] as $useParsoid ) {
+			$this->assertSame(
+				[ 'tabber-A', 'tabber-A_2', 'tabber-A_3' ],
+				$this->getTabIds( $this->parseToHtml( $wikitext, $useParsoid ) ),
+				$useParsoid ? 'Parsoid' : 'legacy parser'
+			);
+		}
 	}
 
 	/**

@@ -22,29 +22,12 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
-	private function makeParserOutputStub(): ParserOutput {
-		// Track extension data via a mutable closure-captured array.
-		// Both callbacks must capture $extData by reference so that writes
-		// made via setExtensionData are visible to subsequent getExtensionData calls.
-		$extData = [];
-		$po = $this->createMock( ParserOutput::class );
-		$po->method( 'getExtensionData' )
-			->willReturnCallback( static function ( $key ) use ( &$extData ) {
-				return $extData[ $key ] ?? null;
-			} );
-		$po->method( 'setExtensionData' )
-			->willReturnCallback( static function ( $key, $value ) use ( &$extData ) {
-				$extData[ $key ] = $value;
-			} );
-		return $po;
-	}
-
 	/**
 	 * @covers ::generateUniqueId
 	 */
 	public function testFirstIdHasNoSuffix(): void {
 		$registry = $this->makeRegistry();
-		$po = $this->makeParserOutputStub();
+		$po = new ParserOutput();
 
 		$id = $registry->generateUniqueId( 'Hello', $po );
 
@@ -57,7 +40,7 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testDuplicateIdsGetCounterSuffix(): void {
 		$registry = $this->makeRegistry();
-		$po = $this->makeParserOutputStub();
+		$po = new ParserOutput();
 
 		$first = $registry->generateUniqueId( 'Same', $po );
 		$second = $registry->generateUniqueId( 'Same', $po );
@@ -76,7 +59,7 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testSuffixesSkipIdsAlreadyUsed(): void {
 		$registry = $this->makeRegistry();
-		$po = $this->makeParserOutputStub();
+		$po = new ParserOutput();
 
 		$ids = array_map(
 			static fn ( string $label ) => $registry->generateUniqueId( $label, $po )->base,
@@ -87,13 +70,43 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
+	 * Each page's parse has its own ParserOutput, so IDs are counted afresh.
+	 *
+	 * @covers ::generateUniqueId
+	 */
+	public function testParserOutputsDoNotShareIds(): void {
+		$registry = $this->makeRegistry();
+
+		$first = $registry->generateUniqueId( 'Same', new ParserOutput() );
+		$second = $registry->generateUniqueId( 'Same', new ParserOutput() );
+
+		$this->assertSame( 'Same', $first->base );
+		$this->assertSame( 'Same', $second->base );
+	}
+
+	/**
+	 * The used IDs are not stored in the ParserOutput, so they don't end up
+	 * in the parser cache.
+	 *
+	 * @covers ::generateUniqueId
+	 */
+	public function testTheParserOutputIsLeftUnchanged(): void {
+		$po = new ParserOutput();
+		$before = clone $po;
+
+		$this->makeRegistry()->generateUniqueId( 'Hello', $po );
+
+		$this->assertEquals( $before, $po );
+	}
+
+	/**
 	 * IDs are made from the label's text the way core makes heading IDs.
 	 *
 	 * @covers ::generateUniqueId
 	 * @dataProvider provideHeadingStyleIds
 	 */
 	public function testIdsAreMadeLikeHeadingIds( string $labelHtml, string $expected ): void {
-		$id = $this->makeRegistry()->generateUniqueId( $labelHtml, $this->makeParserOutputStub() );
+		$id = $this->makeRegistry()->generateUniqueId( $labelHtml, new ParserOutput() );
 
 		$this->assertSame( $expected, $id->base );
 	}
@@ -114,7 +127,7 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testSpacesBecomeUnderscores(): void {
 		$registry = $this->makeRegistry();
-		$po = $this->makeParserOutputStub();
+		$po = new ParserOutput();
 
 		$id = $registry->generateUniqueId( 'Links and formatting', $po );
 
@@ -127,7 +140,7 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testParseTabNameStripsTags(): void {
 		$registry = $this->makeRegistry( parseTabName: true );
-		$po = $this->makeParserOutputStub();
+		$po = new ParserOutput();
 
 		$id = $registry->generateUniqueId( '<b>Bold</b> label', $po );
 
@@ -141,7 +154,7 @@ class TabIdRegistryTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testAddTabPrefixFalseOmitsPrefix(): void {
 		$registry = $this->makeRegistry( addTabPrefix: false );
-		$po = $this->makeParserOutputStub();
+		$po = new ParserOutput();
 
 		$id = $registry->generateUniqueId( 'NoPrefix', $po );
 

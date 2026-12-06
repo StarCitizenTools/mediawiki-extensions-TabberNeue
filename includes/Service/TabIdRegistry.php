@@ -9,36 +9,40 @@ use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Parser\Sanitizer;
 use MediaWiki\Title\MalformedTitleException;
 use MediaWiki\Title\TitleParser;
+use WeakMap;
 
 /**
- * Allocates unique tab identifiers, tracking already-used IDs in
- * ParserOutput's extension data so duplicates within a single page
- * get a counter suffix.
+ * Allocates unique tab identifiers, so duplicates within a single page
+ * get a counter suffix. The legacy parser gives every part of a page's parse,
+ * nested parses included, the same ParserOutput, so the IDs used on a page are
+ * kept per ParserOutput. They are kept here rather than in the ParserOutput,
+ * which would store them in the parser cache, where nothing reads them.
  *
  * IDs are made the way core makes heading IDs, in Parser::finalizeHeadings()
  * and Parsoid's Headings::genAnchors(), so a tab gets the ID a heading with
  * the same text would. If core changes how it makes heading IDs, tab IDs
  * should follow.
- *
- * Renamed from TabIdGenerator — "Generator" implied pure construction,
- * but this class mutates ParserOutput state. "Registry" is accurate.
  */
 class TabIdRegistry {
+	/** @var WeakMap<ParserOutput,array<string,true>> The IDs used on each page being parsed */
+	private WeakMap $usedIds;
+
 	public function __construct(
 		private readonly TabberOptions $options,
 		private readonly TitleParser $titleParser
 	) {
+		$this->usedIds = new WeakMap();
 	}
 
 	/**
-	 * Returns a TabId guaranteed unique within the given ParserOutput.
+	 * Returns a TabId unique among those given for the same ParserOutput.
 	 *
 	 * @param string $labelHtml The label as HTML
 	 */
 	public function generateUniqueId( string $labelHtml, ParserOutput $parserOutput ): TabId {
-		$usedIds = $parserOutput->getExtensionData( 'tabber-ids' ) ?? [];
+		$usedIds = $this->usedIds[$parserOutput] ?? [];
 		$id = $this->generateUniqueIdAmong( Sanitizer::stripAllTags( $labelHtml ), $usedIds );
-		$parserOutput->setExtensionData( 'tabber-ids', $usedIds );
+		$this->usedIds[$parserOutput] = $usedIds;
 		return $id;
 	}
 
