@@ -1,5 +1,28 @@
 # Changelog
 
+## [5.0.0](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/compare/v4.1.1...v5.0.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* handlers of the untyped TabberNeueRenderLazyLoadedTab hook, which took ( &$innerContentHtml, $parser, $frame ), are no longer called. Implement TabberNeueRenderLazyLoadedTabHook instead.
+* the TabberNeueRenderLazyLoadedTab hooks, typed and untyped, take a legacy Parser, so they now only run with the legacy parser. Under Parsoid, lazy-loaded tabs show the default placeholder, a link to their page.
+* tab IDs change for labels with entities or with characters that HTML escapes, such as &, <, > and quotes, and for labels with runs of spaces or underscores. For example, tabber-Q&amp;A becomes tabber-Q&A, tabber-A&#160;:_B becomes tabber-A_:_B, and tabber-a__b becomes tabber-a_b. Links to those tabs need updating.
+* TabberNeue now requires MediaWiki 1.47 or later. Wikis on MediaWiki 1.43 to 1.46 should stay on TabberNeue 4.x.
+
+### Features
+
+* render &lt;tabbertransclude&gt; natively in Parsoid ([#421](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/issues/421)) ([fa2c901](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/commit/fa2c90146db2ffade0f35e12ee9ee49a31b103bc))
+* render tabbers natively in Parsoid ([#420](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/issues/420)) ([ca78fbe](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/commit/ca78fbe9c4588f43652495913b34ab1295c53f40))
+* require MediaWiki 1.47 ([475ee17](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/commit/475ee172deded8efa7cf51ec2079699d0d4c0300))
+* run the lazy-loaded tab hook with Parsoid too ([#424](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/issues/424)) ([51a4e2e](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/commit/51a4e2ed84af60123792121646ad0eb44a450653))
+
+
+### Bug Fixes
+
+* anchor overflow arrows and fades to the tabber's own direction ([#407](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/issues/407)) ([8c55ed2](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/commit/8c55ed2afc09ba6964621c2eceb7ebd2fd6862c9))
+* stop lists at the top of a tab being clipped ([#419](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/issues/419)) ([672a13b](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/commit/672a13b08b05190a24226c0d892ffef0bc49761b))
+
 ## [4.1.1](https://github.com/StarCitizenTools/mediawiki-extensions-TabberNeue/compare/v4.1.0...v4.1.1) (2026-11-12)
 
 
