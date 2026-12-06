@@ -67,7 +67,10 @@ return [
 		return new EagerTransclusionRenderer();
 	},
 	'TabberNeue.LazyTransclusionRenderer' => static function ( MediaWikiServices $services ): LazyTransclusionRenderer {
-		return new LazyTransclusionRenderer( $services->getHookContainer() );
+		return new LazyTransclusionRenderer(
+			$services->getHookContainer(),
+			$services->getLinkRenderer()
+		);
 	},
 	'TabberNeue.TransclusionTemplateRegistrar' => static function (): TransclusionTemplateRegistrar {
 		return new TransclusionTemplateRegistrar();

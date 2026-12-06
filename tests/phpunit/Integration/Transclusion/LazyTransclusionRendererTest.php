@@ -3,9 +3,9 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\TabberNeue\Tests\Integration\Transclusion;
 
+use MediaWiki\Extension\TabberNeue\Hook\TabberNeueRenderLazyLoadedTabHook;
 use MediaWiki\Extension\TabberNeue\Transclusion\LazyTransclusionRenderer;
-use MediaWiki\Parser\Parser;
-use MediaWiki\Parser\ParserOptions;
+use MediaWiki\Title\Title;
 use MediaWikiIntegrationTestCase;
 
 /**
@@ -16,16 +16,11 @@ use MediaWikiIntegrationTestCase;
  */
 class LazyTransclusionRendererTest extends MediaWikiIntegrationTestCase {
 
-	private function makeRealParser(): Parser {
-		$parser = $this->getServiceContainer()->getParserFactory()->create();
-		$parser->setOptions( ParserOptions::newFromAnon() );
-		$parser->setOutputType( Parser::OT_HTML );
-		$parser->clearState();
-		return $parser;
-	}
-
 	private function makeRenderer(): LazyTransclusionRenderer {
-		return new LazyTransclusionRenderer( $this->getServiceContainer()->getHookContainer() );
+		return new LazyTransclusionRenderer(
+			$this->getServiceContainer()->getHookContainer(),
+			$this->getServiceContainer()->getLinkRenderer()
+		);
 	}
 
 	/**
@@ -36,7 +31,7 @@ class LazyTransclusionRendererTest extends MediaWikiIntegrationTestCase {
 		$page = $this->getExistingTestPage( 'TabberNeueTestLazy_' . uniqid() );
 		$title = $page->getTitle();
 
-		$html = $this->makeRenderer()->render( $title, $this->makeRealParser() );
+		$html = $this->makeRenderer()->render( $title );
 
 		$this->assertStringContainsString( 'class="tabber__transclusion"', $html );
 		$this->assertStringContainsString(
@@ -51,5 +46,50 @@ class LazyTransclusionRendererTest extends MediaWikiIntegrationTestCase {
 		);
 		// The default inner content is a link to the transcluded page.
 		$this->assertStringContainsString( 'href=', $html );
+	}
+
+	/**
+	 * @covers ::render
+	 */
+	public function testHandlerHtmlReplacesTheLink(): void {
+		$title = $this->getExistingTestPage( 'TabberNeueTestLazyHook_' . uniqid() )->getTitle();
+		$this->setTemporaryHook(
+			'TabberNeueRenderLazyLoadedTab',
+			static function ( string $defaultHtml, Title $title, ?string &$result ): void {
+				$result = '<span class="from-hook">' . htmlspecialchars( $title->getPrefixedText() ) . '</span>';
+			}
+		);
+
+		$html = $this->makeRenderer()->render( $title );
+
+		$this->assertStringContainsString(
+			'<span class="from-hook">' . htmlspecialchars( $title->getPrefixedText() ) . '</span>',
+			$html
+		);
+		$this->assertStringNotContainsString( 'href=', $html );
+	}
+
+	/**
+	 * Handlers registered in extension.json are objects, which HookContainer
+	 * calls through the method named after the hook.
+	 *
+	 * @covers ::render
+	 */
+	public function testHandlerObjectsAreCalled(): void {
+		$title = $this->getExistingTestPage( 'TabberNeueTestLazyHook_' . uniqid() )->getTitle();
+		$this->setTemporaryHook(
+			'TabberNeueRenderLazyLoadedTab',
+			new class implements TabberNeueRenderLazyLoadedTabHook {
+				public function onTabberNeueRenderLazyLoadedTab(
+					string $defaultHtml,
+					Title $title,
+					?string &$result
+				): void {
+					$result = '<span class="from-handler-object"></span>';
+				}
+			}
+		);
+
+		$this->assertStringContainsString( 'from-handler-object', $this->makeRenderer()->render( $title ) );
 	}
 }

@@ -248,7 +248,6 @@
 							"TabberNeue.TabSegmentSplitter",
 							"TabberNeue.TransclusionTitleResolver",
 							"TabberNeue.LazyTransclusionRenderer",
-							"LinkRenderer",
 							"TabberNeue.TabberDomBuilder"
 						]
 					},
