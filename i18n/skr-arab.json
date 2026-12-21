@@ -5,7 +5,7 @@
 			"Tauqeerkhansurani"
 		]
 	},
-	"tabberneue-desc": "ورقے دے اندر ٹیب بݨاوݨ ݙیندا ہے۔ [[Extension:Tabber]] توں فورک کیتا ڳیا۔",
+	"tabberneue-desc": "ورقے دے اندر ٹیب بݨاوݨ ݙیندا ہے۔ [https://www.mediawiki.org/wiki/Extension:Tabber Extension:Tabber] توں فورک کیتا ڳیا۔",
 	"tabberneue-button-next": "اڳلا",
 	"tabberneue-button-prev": "پچھلا",
 	"tabberneue-tabber-category": "Tabber پارسر ٹیگ ورتݨ آلے ورقے",
@@ -13,7 +13,7 @@
 	"tabberneue-tabbertransclude-category": "TabberTransclude پارسر ٹیگ ورتݨ آلے ورقے",
 	"tabberneue-tabbertransclude-category-desc": "ورقہ <code><tabbertransclude></code> پارسر ٹیگ ورتیندے۔",
 	"tabberneue-visualeditor-mwtabberdialog-title": "Tabber",
-	"tabberneue-visualeditor-mwtabberdialog-desc": "ورتݨ کیتے [[{{ns:project}}:Tabber|دستاویزات]] ݙیکھو۔",
+	"tabberneue-visualeditor-mwtabberdialog-desc": "ورتݨ کیتے [https://www.mediawiki.org/wiki/Extension:TabberNeue#Simple_tabbers دستاویزات] ݙیکھو۔",
 	"tabberneue-visualeditor-mwtabberdialog-addtab": "ٹیب شامل کرو",
 	"tabberneue-visualeditor-mwtabberdialog-removetab": "ٹیب ہٹاؤ",
 	"tabberneue-visualeditor-mwtabberdialog-moveleft": "ٹیب کھٻے پاسے گھنو ون٘ڄو",
