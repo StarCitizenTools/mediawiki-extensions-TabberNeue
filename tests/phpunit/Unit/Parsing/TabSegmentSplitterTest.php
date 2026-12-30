@@ -141,6 +141,30 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 				"\n{|\n|--\n| a\n|---\n| b\n|}"
 			],
 			'level skipped' => [ "\n|---|A1=a", "\n|---|A1=a" ],
+			'only in nowiki' => [
+				"\n<nowiki>\n|--|A1=a\n</nowiki>\n",
+				"\n<nowiki>\n|--|A1=a\n</nowiki>\n"
+			],
+			'only in pre with attributes' => [
+				"\n<pre class=\"x\">\n|--|A1=a\n</pre>\n",
+				"\n<pre class=\"x\">\n|--|A1=a\n</pre>\n"
+			],
+			'only in syntaxhighlight, in capitals' => [
+				"\n<SyntaxHighlight lang=\"wikitext\">\n|--|A1=a\n</syntaxhighlight>\n",
+				"\n<SyntaxHighlight lang=\"wikitext\">\n|--|A1=a\n</syntaxhighlight>\n"
+			],
+			'only in a comment' => [
+				"\n<!--\n|--|A1=a\n-->\n",
+				"\n<!--\n|--|A1=a\n-->\n"
+			],
+			'nowiki above and in a subtab' => [
+				"\n<nowiki>\n|--|X=\n</nowiki>\n|--|A1=\n<nowiki>\n|--|Y=\n|---|Z=\n</nowiki>\n|--|A2=b",
+				"\n<nowiki>\n|--|X=\n</nowiki>\n<tabber>\n|-|A1=\n<nowiki>\n|--|Y=\n|---|Z=\n</nowiki>\n|-|A2=b\n</tabber>"
+			],
+			'empty nowiki tag does not start a block' => [
+				"\na<nowiki/>\n|--|A1=a<nowiki />\n|--|A2=b</nowiki>",
+				"\na<nowiki/>\n<tabber>\n|-|A1=a<nowiki />\n|-|A2=b</nowiki>\n</tabber>"
+			],
 		];
 	}
 
