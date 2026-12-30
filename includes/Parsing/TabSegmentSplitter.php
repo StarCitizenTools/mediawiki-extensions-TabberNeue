@@ -18,6 +18,9 @@ class TabSegmentSplitter {
 	 *
 	 * Empty segments are skipped. Segments without an `=` are skipped.
 	 *
+	 * Lines in a tab that start with `|--|` start tabs of a tabber inside that
+	 * tab, `|---|` one level further down, and so on.
+	 *
 	 * @return TabSegment[]
 	 */
 	public function splitTabber( string $wikitext ): array {
@@ -30,9 +33,25 @@ class TabSegmentSplitter {
 			if ( count( $parts ) < 2 ) {
 				continue;
 			}
-			$segments[] = new TabSegment( $parts[0], $parts[1] );
+			$segments[] = new TabSegment( $parts[0], $this->nestSubtabs( $parts[1] ) );
 		}
 		return $segments;
+	}
+
+	/**
+	 * Wraps everything from the first `|--|` on in a <tabber> tag, one level up.
+	 * The parser then renders that tag like any other, and the level below it
+	 * goes through here again.
+	 *
+	 * Only at the start of a line, because `||--||` is a table cell with a dash.
+	 */
+	private function nestSubtabs( string $content ): string {
+		$parts = preg_split( '/^(?=\|--\|)/m', $content, 2 );
+		if ( $parts === false || count( $parts ) < 2 ) {
+			return $content;
+		}
+		$subtabs = preg_replace( '/^\|-(-+)\|/m', '|$1|', $parts[1] );
+		return $parts[0] . "<tabber>\n" . $subtabs . "\n</tabber>";
 	}
 
 	/**

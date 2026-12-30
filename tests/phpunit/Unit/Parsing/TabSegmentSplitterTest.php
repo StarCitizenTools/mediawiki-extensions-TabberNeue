@@ -107,6 +107,44 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 	}
 
 	/**
+	 * @covers ::splitTabber
+	 * @covers ::nestSubtabs
+	 * @dataProvider provideSubtabs
+	 */
+	public function testSplitTabberNestsSubtabs( string $content, string $expected ): void {
+		$result = $this->splitter->splitTabber( "|-|A=$content|-|B=2" );
+		$this->assertCount( 2, $result );
+		$this->assertSame( $expected, $result[0]->rawContent );
+		$this->assertSame( '2', $result[1]->rawContent );
+	}
+
+	public static function provideSubtabs(): array {
+		return [
+			'text above' => [
+				"\nText\n|--|A1=a\n|--|A2=b\n",
+				"\nText\n<tabber>\n|-|A1=a\n|-|A2=b\n\n</tabber>"
+			],
+			'right after the label' => [
+				"|--|A1=a\n|--|A2=b",
+				"<tabber>\n|-|A1=a\n|-|A2=b\n</tabber>"
+			],
+			'three levels' => [
+				"\n|--|A1=\n|---|A1a=x\n|--|A2=b",
+				"\n<tabber>\n|-|A1=\n|--|A1a=x\n|-|A2=b\n</tabber>"
+			],
+			'table cell with dashes' => [
+				"\n{|\n| a ||--|| b\n|}",
+				"\n{|\n| a ||--|| b\n|}"
+			],
+			'table rows with extra dashes' => [
+				"\n{|\n|--\n| a\n|---\n| b\n|}",
+				"\n{|\n|--\n| a\n|---\n| b\n|}"
+			],
+			'level skipped' => [ "\n|---|A1=a", "\n|---|A1=a" ],
+		];
+	}
+
+	/**
 	 * @covers ::splitTransclude
 	 */
 	public function testSplitTranscludeEmptyReturnsEmpty(): void {
