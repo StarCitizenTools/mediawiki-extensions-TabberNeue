@@ -120,6 +120,17 @@
 			.tabber__panel ~ .tabber__panel {
 				height: 0;
 			}
+
+			// A tabber that opens on another tab shows that tab's panel instead.
+			// Not `display: none` for the others, so that links to them still work.
+			> .tabber__section > .tabber__panel:has( ~ .tabber__panel--default ) {
+				height: 0;
+			}
+
+			> .tabber__section > .tabber__panel--default {
+				order: -1;
+				height: max-content;
+			}
 		}
 	}
 }

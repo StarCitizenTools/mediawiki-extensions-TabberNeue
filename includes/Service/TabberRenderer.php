@@ -38,6 +38,23 @@ class TabberRenderer {
 	}
 
 	/**
+	 * Resolve which tab is open at first: the `default` attribute counts tabs
+	 * from 1. Anything that is not the number of a tab means the first one.
+	 *
+	 * @param array $args
+	 * @param int $tabCount
+	 * @return int Zero-based index of the tab
+	 */
+	public static function resolveDefaultTab( array $args, int $tabCount ): int {
+		$value = trim( (string)( $args['default'] ?? '' ) );
+		if ( !ctype_digit( $value ) ) {
+			return 0;
+		}
+		$number = (int)$value;
+		return $number >= 1 && $number <= $tabCount ? $number - 1 : 0;
+	}
+
+	/**
 	 * Renders TabModel[] to HTML, registering required ResourceLoader modules.
 	 *
 	 * @param TabModel[] $tabModels
@@ -68,16 +85,19 @@ class TabberRenderer {
 	 */
 	public function renderHtml( array $tabModels, array $args ): string {
 		$wrap = self::resolveTabWrap( $args, $this->enableTabWrap );
-		// `wrap` is not a valid div attribute; strip it so it does not leak into
-		// the rendered markup (and would otherwise be dropped by validateTagAttributes).
-		unset( $args['wrap'] );
+		$defaultTab = self::resolveDefaultTab( $args, count( $tabModels ) );
+		// `wrap` and `default` are not valid div attributes; strip them so they do not leak
+		// into the rendered markup (and would otherwise be dropped by validateTagAttributes).
+		unset( $args['wrap'], $args['default'] );
 
 		$tabsData = [];
-		foreach ( $tabModels as $tabModel ) {
+		foreach ( array_values( $tabModels ) as $i => $tabModel ) {
 			$tab = new TabberComponentTab(
 				$tabModel->id,
 				$tabModel->label,
-				$tabModel->content
+				$tabModel->content,
+				// The first tab is open anyway, so it needs no mark.
+				$i > 0 && $i === $defaultTab
 			);
 			$tabsData[] = $tab->getTemplateData();
 		}

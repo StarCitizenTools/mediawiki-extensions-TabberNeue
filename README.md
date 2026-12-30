@@ -129,6 +129,18 @@ Second tab content goes here.
 ```
 The `wrap` attribute also works on `<tabbertransclude>`. (A bare `<tabber wrap>` is accepted as shorthand for `wrap=true`.)
 
+### Default tab
+The first tab is open when the page loads. To open another one, give its number, counting from 1, in the `default` attribute:
+```html
+<tabber default=2>
+|-|First Tab Title=
+First tab content goes here.
+|-|Second Tab Title=
+This tab is open when the page loads.
+</tabber>
+```
+A link to a tab still opens that tab. The first tab opens if there is no tab with that number. Tabs that are left out because they have no title are not counted. The `default` attribute also works on `<tabbertransclude>`, and in Lua as `default = 2`.
+
 ### Lua
 
 Tabber can be invoked in Lua with the `mw.ext.tabber` library. For example:

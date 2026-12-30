@@ -31,7 +31,13 @@ class ParserAfterTidyHandlerTest extends MediaWikiUnitTestCase {
 		$idWithBracket = '<div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-A_>_B" ' .
 			'aria-labelledby="tabber-A_>_B-label">';
 
+		$defaultPanel = str_replace( 'tabber__panel"', 'tabber__panel tabber__panel--default"', self::PANEL );
+
 		return [
+			'at the start of the default panel' => [
+				$defaultPanel . $emptyParagraph . $list,
+				$defaultPanel . $list,
+			],
 			'at the start of a panel' => [
 				self::PANEL . $emptyParagraph . $list,
 				self::PANEL . $list,

@@ -25,7 +25,7 @@ class ParserAfterTidyHandler implements ParserAfterTidyHook {
 	 * it, followed by an empty paragraph.
 	 */
 	private const EMPTY_PARAGRAPH_AT_PANEL_START =
-		'#(<div class="tabber__panel"(?: [a-z-]+="[^"]*")*>)<p class="mw-empty-elt">\s*</p>#';
+		'#(<div class="tabber__panel(?: tabber__panel--default)?"(?: [a-z-]+="[^"]*")*>)<p class="mw-empty-elt">\s*</p>#';
 
 	/**
 	 * @see https://www.mediawiki.org/wiki/Manual:Hooks/ParserAfterTidy

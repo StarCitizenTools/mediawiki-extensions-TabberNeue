@@ -486,7 +486,8 @@ function createTabber( opts ) {
 	}
 
 	function getDefaultTab() {
-		return tablist.firstElementChild;
+		const panel = section.querySelector( ':scope > .tabber__panel--default' );
+		return ( panel && panelToTabMap.get( panel ) ) || tablist.firstElementChild;
 	}
 
 	/**
