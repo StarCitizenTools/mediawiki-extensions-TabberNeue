@@ -34,21 +34,14 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 
 	/** @inheritDoc */
 	public function sourceToDom( ParsoidExtensionAPI $extApi, string $src, array $extArgs ): DocumentFragment {
-		$args = $extApi->extArgsToArray( $extArgs );
-		$lines = $this->splitter->splitTransclude( $src );
-		// Counts tabs that turn out to have no label too. If that makes it miss the
-		// tab the renderer picks, the frontend loads that tab's page.
-		$defaultTab = TabberRenderer::resolveDefaultTab( $args, count( $lines ) );
-		$tabIndex = 0;
 		$tabs = [];
-		foreach ( $lines as $line ) {
+		foreach ( $this->splitter->splitTransclude( $src ) as $line ) {
 			$titleResult = $this->titleResolver->resolve( $line->pageName );
 			$tabs[] = [
 				'label' => $line->rawLabel,
 				// Made only for tabs whose label is kept, so only those are
 				// counted, as with the legacy parser.
-				'content' => function () use ( $extApi, $titleResult, $defaultTab, &$tabIndex ) {
-					$isDefault = $tabIndex++ === $defaultTab;
+				'content' => function ( bool $isDefault ) use ( $extApi, $titleResult ) {
 					if ( !$titleResult->isSuccess() ) {
 						return $extApi->htmlToDom( $titleResult->getErrorBoxOrThrow() );
 					}
@@ -64,7 +57,7 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 		return $this->builder->build(
 			$extApi,
 			$tabs,
-			$args,
+			$extApi->extArgsToArray( $extArgs ),
 			TabberRenderer::TABBERTRANSCLUDE_TRACKING_CATEGORY,
 			idsBeforeContent: true
 		);

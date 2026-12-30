@@ -115,6 +115,45 @@ class TabberTranscludeTagHandlerTest extends PageParsingTestCase {
 		];
 	}
 
+	/**
+	 * The tab that shows its page is the one marked as open at first, and tabs
+	 * skipped for their empty label do not count.
+	 *
+	 * @dataProvider provideDefaultTab
+	 */
+	public function testTheDefaultTabShowsItsPage( string $default, array $lines, int $expected ): void {
+		$wikitext = str_replace(
+			'<tabbertransclude>', "<tabbertransclude default=$default>", self::tabbertransclude( ...$lines )
+		);
+		foreach ( [ true, false ] as $useParsoid ) {
+			$parser = $useParsoid ? 'Parsoid' : 'legacy parser';
+			foreach ( $this->getPanels( $this->parseToHtml( $wikitext, $useParsoid ) ) as $i => $panel ) {
+				$this->assertSame(
+					$i === $expected,
+					DOMCompat::querySelector( $panel, '.tabber__transclusion' ) === null,
+					"Page shown in panel $i, $parser"
+				);
+				$this->assertSame(
+					$i === $expected && $i > 0,
+					DOMCompat::getClassList( $panel )->contains( 'tabber__panel--default' ),
+					"Mark on panel $i, $parser"
+				);
+			}
+		}
+	}
+
+	public static function provideDefaultTab(): array {
+		$a = self::PAGE_A . '|A';
+		$b = self::PAGE_B . '|B';
+		$skipped = self::PAGE_A . '|';
+		return [
+			'second tab' => [ '2', [ $a, $b ], 1 ],
+			'second kept tab' => [ '2', [ $skipped, $a, $b ], 1 ],
+			'too high once a tab is skipped' => [ '2', [ $a, $skipped ], 0 ],
+			'too high' => [ '3', [ $a, $b ], 0 ],
+		];
+	}
+
 	public function testMissingAndInvalidPagesShowAnErrorBox(): void {
 		$wikitext = self::tabbertransclude( 'No such page here|Missing', '[[Invalid]]|Invalid', '|Empty' );
 
