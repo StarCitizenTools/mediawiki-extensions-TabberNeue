@@ -1,0 +1,17 @@
+{
+	"@metadata": {
+		"authors": [
+			"Volvox"
+		]
+	},
+	"tabberneue-button-next": "Nächst",
+	"tabberneue-button-prev": "Vireg",
+	"tabberneue-visualeditor-mwtabberdialog-moveleft": "Tab no lénks réckelen",
+	"tabberneue-visualeditor-mwtabberdialog-moveright": "Tab no riets réckelen",
+	"tabberneue-visualeditor-mwtabbertranscludeinspector-addtab": "Tab derbäisetzen",
+	"tabberneue-visualeditor-mwtabbertranscludeinspector-removetab": "Tab ewechhuelen",
+	"tabberneue-visualeditor-mwtabbertranscludeinspector-moveleft": "Tab no lénks réckelen",
+	"tabberneue-visualeditor-mwtabbertranscludeinspector-moveright": "Tab no riets réckelen",
+	"tabberneue-visualeditor-mwtabbertranscludeinspector-duplicate": "Tab duplizéieren",
+	"tabberneue-visualeditor-mwtabbertranscludeinspector-page": "Numm vun der Säit"
+}
