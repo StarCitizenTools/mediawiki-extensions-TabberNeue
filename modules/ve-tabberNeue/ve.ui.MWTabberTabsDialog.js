@@ -30,10 +30,8 @@ ve.ui.MWTabberTabsDialog.static.modelClasses = [ ve.dm.MWTabberEditableNode ];
 /**
  * @inheritdoc
  */
-ve.ui.MWTabberTabsDialog.prototype.createTabFields = function ( tabPanel, tab ) {
-	tabPanel.tab = tab || this.getEmptyTabData();
-
-	return [ this.createLabelField( tabPanel ), new OO.ui.LabelWidget( {
+ve.ui.MWTabberTabsDialog.prototype.createTabFields = function () {
+	return [ new OO.ui.LabelWidget( {
 		label: OO.ui.deferMsg( 'tabberneue-visualeditor-content-on-page' ),
 		classes: [ 've-ui-mwTabberDialog-help' ]
 	} ) ];
@@ -55,22 +53,11 @@ ve.ui.MWTabberTabsDialog.prototype.isValidLabel = function ( value, tabPanel ) {
 /**
  * @inheritdoc
  */
-ve.ui.MWTabberTabsDialog.prototype.getEmptyTabData = function () {
-	return { element: ve.dm.nodeFactory.getDataElement( 'mwTabberTab' ), content: [] };
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberTabsDialog.prototype.getTabDataForDuplication = function ( tabPanel ) {
-	return ve.copy( tabPanel.tab );
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberTabsDialog.prototype.createTabPanelFromData = function ( tab ) {
-	return this.createTabPanel( tab.element.attributes.label, tab, tab.level );
+ve.ui.MWTabberTabsDialog.prototype.getEmptyTab = function () {
+	return Object.assign(
+		ve.ui.MWTabberTabsDialog.super.prototype.getEmptyTab.call( this ),
+		{ element: ve.dm.nodeFactory.getDataElement( 'mwTabberTab' ), content: [] }
+	);
 };
 
 /**
@@ -80,7 +67,7 @@ ve.ui.MWTabberTabsDialog.prototype.getTabs = function () {
 	return this.selectedNode ?
 		ve.dm.MWTabberEditableNode.static.getTabs(
 			this.getFragment().getDocument().getData( this.selectedNode.getOuterRange() )
-		) :
+		).map( ( tab ) => Object.assign( tab, { label: tab.element.attributes.label } ) ) :
 		[];
 };
 
@@ -90,9 +77,9 @@ ve.ui.MWTabberTabsDialog.prototype.getTabs = function () {
  * @return {Object[]} For ve.dm.MWTabberEditableNode.static.getDataFromTabs()
  */
 ve.ui.MWTabberTabsDialog.prototype.getChangedTabs = function () {
-	return this.tabPanels.map( ( { tab, level, labelInput, defaultCheckbox } ) => {
+	return this.tabPanels.map( ( { tab, level, inputs, defaultCheckbox } ) => {
 		const element = ve.copy( tab.element );
-		const label = labelInput.getValue().trim();
+		const label = inputs.label.getValue().trim();
 		if ( label !== element.attributes.label ) {
 			element.attributes.label = label;
 			element.attributes.labelHtml = null;

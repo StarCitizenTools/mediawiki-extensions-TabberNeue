@@ -23,8 +23,7 @@ class TransclusionTitleResolverTest extends MediaWikiIntegrationTestCase {
 		$result = $resolver->resolve( '' );
 
 		$this->assertFalse( $result->isSuccess() );
-		$this->assertNotNull( $result->getErrorBox() );
-		$this->assertStringContainsString( 'Empty', $result->getErrorBox() );
+		$this->assertStringContainsString( 'Empty', $result->getErrorBoxOrThrow() );
 	}
 
 	/**
@@ -47,7 +46,7 @@ class TransclusionTitleResolverTest extends MediaWikiIntegrationTestCase {
 		$result = $resolver->resolve( 'TabberNeueTestNonexistent_' . uniqid() );
 
 		$this->assertFalse( $result->isSuccess() );
-		$this->assertStringContainsString( 'does not exist', $result->getErrorBox() );
+		$this->assertStringContainsString( 'does not exist', $result->getErrorBoxOrThrow() );
 	}
 
 	/**
@@ -62,7 +61,7 @@ class TransclusionTitleResolverTest extends MediaWikiIntegrationTestCase {
 		$this->assertTrue( $result->isSuccess() );
 		$this->assertSame(
 			$page->getTitle()->getPrefixedText(),
-			$result->getTitle()->getPrefixedText()
+			$result->getTitleOrThrow()->getPrefixedText()
 		);
 	}
 }

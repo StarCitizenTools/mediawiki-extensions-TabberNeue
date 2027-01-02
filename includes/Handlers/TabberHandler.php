@@ -14,7 +14,6 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\TabberNeue\Handlers;
 
-use MediaWiki\Extension\TabberNeue\Parsing\TabberWikitextProcessor;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
 use MediaWiki\Extension\TabberNeue\Service\TabberRenderer;
 use MediaWiki\Extension\TabberNeue\Service\TabModelBuilder;
@@ -38,21 +37,13 @@ class TabberHandler {
 			return '';
 		}
 
-		return $this->render( $input, $args, $parser, $frame );
-	}
-
-	/**
-	 * Renders the necessary HTML for a <tabber> tag.
-	 */
-	public function render( string $input, array $args, Parser $parser, PPFrame $frame ): string {
-		$processor = new TabberWikitextProcessor(
-			$parser,
-			$frame,
-			$this->splitter,
-			$this->tabModelBuilder
-		);
-
-		$tabModels = $processor->process( $input );
+		$tabModels = [];
+		foreach ( $this->splitter->splitTabber( $input ) as $segment ) {
+			$tabModel = $this->tabModelBuilder->build( $segment->rawLabel, $segment->rawContent, $parser, $frame );
+			if ( $tabModel !== null ) {
+				$tabModels[] = $tabModel;
+			}
+		}
 
 		return $this->renderer->render( $tabModels, $args, $parser );
 	}

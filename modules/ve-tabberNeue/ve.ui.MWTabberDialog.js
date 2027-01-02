@@ -64,63 +64,16 @@ ve.ui.MWTabberDialog.prototype.getSelectedNode = function () {
 /**
  * @inheritdoc
  */
-ve.ui.MWTabberDialog.prototype.getAddTabLabel = function () {
-	return OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-addtab' );
+ve.ui.MWTabberDialog.prototype.isValidLabel = function ( value, tabPanel ) {
+	return ve.ui.MWTabberDialog.super.prototype.isValidLabel.call( this, value, tabPanel ) &&
+		!this.constructor.static.forbiddenInLabel.test( value );
 };
 
 /**
  * @inheritdoc
  */
-ve.ui.MWTabberDialog.prototype.getDefaultTabLabel = function ( tabNumber ) {
-	return OO.ui.msg( 'tabberneue-visualeditor-mwtabberdialog-tab', tabNumber );
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.getLabelPlaceholder = function () {
-	return OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-label-placeholder' );
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.getActionButtonConfig = function () {
-	return {
-		duplicate: 'tabberneue-visualeditor-mwtabberdialog-duplicate',
-		remove: 'tabberneue-visualeditor-mwtabberdialog-removetab'
-	};
-};
-
-/**
- * @protected
- * @param {string} value
- * @return {boolean}
- */
-ve.ui.MWTabberDialog.prototype.isValidLabel = function ( value ) {
-	return !!value.trim() && !this.constructor.static.forbiddenInLabel.test( value );
-};
-
-/**
- * @protected
- * @param {OO.ui.PanelLayout} tabPanel
- * @return {OO.ui.FieldLayout}
- */
-ve.ui.MWTabberDialog.prototype.createLabelField = function ( tabPanel ) {
-	tabPanel.labelInput.setValidation( ( value ) => this.isValidLabel( value, tabPanel ) );
-
-	return new OO.ui.FieldLayout( tabPanel.labelInput, {
-		label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-label' ),
-		align: 'top'
-	} );
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) {
-	// Content input
-	tabPanel.contentInput = new OO.ui.MultilineTextInputWidget( {
+ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, { content } ) {
+	tabPanel.inputs.content = new OO.ui.MultilineTextInputWidget( {
 		value: content || '',
 		rows: 5,
 		autosize: true,
@@ -128,12 +81,10 @@ ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) 
 		placeholder: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-content-placeholder' )
 	} );
 
-	const contentField = new OO.ui.FieldLayout( tabPanel.contentInput, {
+	return [ new OO.ui.FieldLayout( tabPanel.inputs.content, {
 		label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-content' ),
 		align: 'top'
-	} );
-
-	return [ this.createLabelField( tabPanel ), contentField ];
+	} ) ];
 };
 
 /**
@@ -188,21 +139,21 @@ ve.ui.MWTabberDialog.prototype.parseTabParts = function ( parts, level ) {
 /**
  * @inheritdoc
  */
-ve.ui.MWTabberDialog.prototype.convertTabsToWikitext = function () {
+ve.ui.MWTabberDialog.prototype.convertTabsToWikitext = function ( tabs ) {
 	const wikitextParts = [];
 	const tableRow = new RegExp( '^' + this.constructor.static.tableRow );
 
-	this.tabPanels.forEach( ( tabPanel ) => {
-		const label = tabPanel.labelInput.getValue().trim();
-		const content = tabPanel.contentInput.getValue().trim();
+	tabs.forEach( ( tab ) => {
+		const label = tab.label.trim();
+		const content = tab.content.trim();
 
 		// Keep every labelled tab; content is optional (an empty panel is
 		// valid and supported by the parser). Requiring content here silently
 		// dropped tabs whose label was filled but content left blank (#315).
 		if ( label ) {
-			const marker = '|' + '-'.repeat( tabPanel.level + 1 ) + '|';
+			const marker = '|' + '-'.repeat( tab.level + 1 ) + '|';
 			// Right after the marker, this start of a label would make it a table row
-			const space = tabPanel.level > 0 && tableRow.test( label ) ? ' ' : '';
+			const space = tab.level > 0 && tableRow.test( label ) ? ' ' : '';
 			wikitextParts.push( marker + space + label + ' =\n' + content );
 		}
 	} );
@@ -213,62 +164,10 @@ ve.ui.MWTabberDialog.prototype.convertTabsToWikitext = function () {
 /**
  * @inheritdoc
  */
-ve.ui.MWTabberDialog.prototype.getTabDataForDuplication = function ( tabPanel ) {
-	return tabPanel.contentInput.getValue();
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.getEmptyTabData = function () {
-	return { label: '', content: '' };
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.createTabPanelFromData = function ( data ) {
-	return this.createTabPanel( data.label, data.content, data.level );
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.validateAllTabs = function () {
-	const deferred = $.Deferred();
-	const invalidTabs = [];
-	const promises = [];
-
-	this.tabPanels.forEach( ( tabPanel, index ) => {
-		const promise = tabPanel.labelInput.getValidity().then(
-			() => {
-				tabPanel.labelInput.setValidityFlag( true );
-			},
-			() => {
-				tabPanel.labelInput.setValidityFlag( false );
-				invalidTabs.push( index );
-			}
-		);
-		promises.push( promise );
-	} );
-
-	$.when.apply( $, promises ).always( () => {
-		deferred.resolve( {
-			valid: invalidTabs.length === 0,
-			invalidTabs
-		} );
-	} );
-
-	return deferred.promise();
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.getValidationErrorMessage = function ( result ) {
-	const isEmpty = ( index ) => !this.tabPanels[ index ].labelInput.getValue().trim();
-	const empty = result.invalidTabs.filter( isEmpty );
-	const forbidden = result.invalidTabs.filter( ( index ) => !isEmpty( index ) );
+ve.ui.MWTabberDialog.prototype.getValidationErrorMessage = function ( { label: invalid } ) {
+	const isEmpty = ( index ) => !this.tabPanels[ index ].inputs.label.getValue().trim();
+	const empty = invalid.filter( isEmpty );
+	const forbidden = invalid.filter( ( index ) => !isEmpty( index ) );
 	const messages = [];
 
 	if ( empty.length ) {
@@ -284,31 +183,6 @@ ve.ui.MWTabberDialog.prototype.getValidationErrorMessage = function ( result ) {
 		) );
 	}
 	return messages.join( ' ' );
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.focusFirstInvalidTab = function ( result ) {
-	const firstInvalidIndex = result.invalidTabs[ 0 ];
-	if ( this.tabPanels[ firstInvalidIndex ] ) {
-		const tabPanel = this.tabPanels[ firstInvalidIndex ];
-		this.selectTab( tabPanel );
-		tabPanel.labelInput.focus();
-	}
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberDialog.prototype.getNewNodeData = function ( wikitext ) {
-	return {
-		name: 'tabber',
-		attrs: {},
-		body: {
-			extsrc: wikitext
-		}
-	};
 };
 
 /* Registration */

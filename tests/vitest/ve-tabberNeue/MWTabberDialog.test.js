@@ -1,3 +1,4 @@
+const inheritClass = require( '../mocks/inheritClass.js' );
 const examples = require( '../../fixtures/subtabs.json' );
 
 const DIR = '../../../modules/ve-tabberNeue/';
@@ -7,16 +8,15 @@ describe( 've.ui.MWTabberDialog wikitext', () => {
 
 	beforeAll( async () => {
 		vi.stubGlobal( 'OO', {
-			inheritClass: ( child ) => {
-				child.static = {};
-			},
+			inheritClass,
 			ui: { deferMsg: ( key ) => key }
 		} );
 		vi.stubGlobal( 've', {
-			ui: { MWTabberBaseDialog: {}, windowFactory: { register: () => {} } },
+			ui: { MWExtensionDialog: function () {}, windowFactory: { register: () => {} } },
 			dm: {}
 		} );
 		await import( DIR + 've.ui.MWTabberTree.js' );
+		await import( DIR + 've.ui.MWTabberBaseDialog.js' );
 		await import( DIR + 've.ui.MWTabberDialog.js' );
 		Dialog = ve.ui.MWTabberDialog;
 	} );
@@ -32,13 +32,7 @@ describe( 've.ui.MWTabberDialog wikitext', () => {
 	}
 
 	function convert( tabs ) {
-		const input = ( value ) => ( { getValue: () => value } );
-		return Dialog.prototype.convertTabsToWikitext.call( {
-			constructor: Dialog,
-			tabPanels: tabs.map( ( { label, content, level } ) => ( {
-				level, labelInput: input( label ), contentInput: input( content )
-			} ) )
-		} );
+		return Dialog.prototype.convertTabsToWikitext.call( { constructor: Dialog }, tabs );
 	}
 
 	// TabSegmentSplitterTest checks the same examples in PHP
@@ -70,24 +64,12 @@ describe( 've.ui.MWTabberDialog wikitext', () => {
 	} );
 
 	describe( 'labels', () => {
-		const input = ( value ) => ( {
-			getValue: () => value,
-			setValidation( validate ) {
-				this.isValid = () => validate( value );
-			}
-		} );
+		const input = ( value ) => ( { getValue: () => value } );
 
 		function isValid( label ) {
-			vi.stubGlobal( 'OO', { ...OO, ui: {
-				...OO.ui,
-				MultilineTextInputWidget: function () {},
-				FieldLayout: function () {}
-			} } );
-			const labelInput = input( label );
 			const dialog = Object.create( Dialog.prototype );
 			dialog.constructor = Dialog;
-			dialog.createTabFields( { labelInput }, '' );
-			return labelInput.isValid();
+			return dialog.isValidLabel( label, {} );
 		}
 
 		it.each( [
@@ -110,11 +92,11 @@ describe( 've.ui.MWTabberDialog wikitext', () => {
 				msg: ( key, names ) => `${ key.split( '-error-' )[ 1 ] }: ${ names }`
 			} } );
 			const dialog = {
-				tabPanels: [ '', 'ok', 'a=b' ].map( ( label ) => ( { labelInput: input( label ) } ) ),
+				tabPanels: [ '', 'ok', 'a=b' ].map( ( label ) => ( { inputs: { label: input( label ) } } ) ),
 				getTabNames: ( indexes ) => indexes.join()
 			};
 			const message = ( invalidTabs ) => Dialog.prototype.getValidationErrorMessage
-				.call( dialog, { invalidTabs } );
+				.call( dialog, { label: invalidTabs } );
 			expect( message( [ 0, 2 ] ) ).toBe( 'empty-label: 0 invalid-label: 2' );
 			expect( message( [ 2 ] ) ).toBe( 'invalid-label: 2' );
 		} );

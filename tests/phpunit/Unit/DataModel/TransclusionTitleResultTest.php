@@ -17,40 +17,13 @@ class TransclusionTitleResultTest extends MediaWikiUnitTestCase {
 	/**
 	 * @covers ::success
 	 * @covers ::isSuccess
-	 * @covers ::getTitle
-	 * @covers ::getErrorBox
-	 */
-	public function testSuccessHoldsTitle(): void {
-		$title = $this->createMock( Title::class );
-
-		$result = TransclusionTitleResult::success( $title );
-
-		$this->assertTrue( $result->isSuccess() );
-		$this->assertSame( $title, $result->getTitle() );
-		$this->assertNull( $result->getErrorBox() );
-	}
-
-	/**
-	 * @covers ::error
-	 * @covers ::isSuccess
-	 * @covers ::getTitle
-	 * @covers ::getErrorBox
-	 */
-	public function testErrorHoldsErrorBox(): void {
-		$result = TransclusionTitleResult::error( '<div class="errorbox">oops</div>' );
-
-		$this->assertFalse( $result->isSuccess() );
-		$this->assertNull( $result->getTitle() );
-		$this->assertSame( '<div class="errorbox">oops</div>', $result->getErrorBox() );
-	}
-
-	/**
 	 * @covers ::getTitleOrThrow
 	 */
 	public function testGetTitleOrThrowReturnsTitle(): void {
 		$title = $this->createMock( Title::class );
 		$result = TransclusionTitleResult::success( $title );
 
+		$this->assertTrue( $result->isSuccess() );
 		$this->assertSame( $title, $result->getTitleOrThrow() );
 	}
 
@@ -65,11 +38,14 @@ class TransclusionTitleResultTest extends MediaWikiUnitTestCase {
 	}
 
 	/**
+	 * @covers ::error
+	 * @covers ::isSuccess
 	 * @covers ::getErrorBoxOrThrow
 	 */
 	public function testGetErrorBoxOrThrowReturnsErrorBox(): void {
 		$result = TransclusionTitleResult::error( '<div class="errorbox">oops</div>' );
 
+		$this->assertFalse( $result->isSuccess() );
 		$this->assertSame( '<div class="errorbox">oops</div>', $result->getErrorBoxOrThrow() );
 	}
 

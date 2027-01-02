@@ -26,6 +26,7 @@ use Wikimedia\Parsoid\Parsoid;
  * @group TabberNeue
  * @group Database
  * @covers \MediaWiki\Extension\TabberNeue\Parsoid\TabberTagHandler
+ * @covers \MediaWiki\Extension\TabberNeue\Parsoid\EditableTabberBuilder
  * @covers \MediaWiki\Extension\TabberNeue\Parsoid\TabberDomBuilder
  * @covers \MediaWiki\Extension\TabberNeue\Parsoid\TabberDom
  * @covers \MediaWiki\Extension\TabberNeue\Parsoid\TabberDiffer

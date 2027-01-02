@@ -1,3 +1,4 @@
+const inheritClass = require( '../mocks/inheritClass.js' );
 const DIR = '../../../modules/ve-tabberNeue/';
 
 describe( 've.dm.MWTabberEditableNode', () => {
@@ -72,11 +73,7 @@ describe( 've.dm.MWTabberEditableNode', () => {
 		const Base = function () {};
 		Base.static = {};
 		vi.stubGlobal( 'OO', {
-			inheritClass( child, parent ) {
-				child.super = parent;
-				child.static = Object.create( parent.static );
-				child.prototype = Object.create( parent.prototype );
-			},
+			inheritClass,
 			mixinClass: () => {}
 		} );
 		vi.stubGlobal( 've', {
@@ -316,7 +313,7 @@ describe( 've.ui.MWTabberTabsDialog', () => {
 		const panel = ( level, attributes, value, isDefault = false ) => ( {
 			level,
 			defaultCheckbox: { isSelected: () => isDefault },
-			labelInput: { getValue: () => value },
+			inputs: { label: { getValue: () => value } },
 			tab: { level: 0, element: { type: 'mwTabberTab', attributes }, content: [ 'x' ] }
 		} );
 		const tabs = Dialog.prototype.getChangedTabs.call( { tabPanels: [

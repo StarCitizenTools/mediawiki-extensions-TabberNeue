@@ -3,6 +3,10 @@
  *
  * Base class for Tabber and TabberTransclude dialogs.
  *
+ * A tab is an object with a `label`, a `level`, and what else the subclass needs.
+ * Each has a tab panel, which holds that object as `tab`, and as `inputs` the inputs
+ * for its properties, by their names.
+ *
  * @class
  * @abstract
  * @extends ve.ui.MWExtensionDialog
@@ -33,6 +37,11 @@ ve.ui.MWTabberBaseDialog.static.size = 'larger';
  * subtabs.
  */
 ve.ui.MWTabberBaseDialog.static.maxLevel = 0;
+
+/**
+ * Names of the inputs of a tab panel that have to be valid, most important first.
+ */
+ve.ui.MWTabberBaseDialog.static.validatedInputs = [ 'label' ];
 
 ve.ui.MWTabberBaseDialog.static.actions = [
 	{
@@ -71,7 +80,7 @@ ve.ui.MWTabberBaseDialog.prototype.initialize = function () {
 	// "Add Tab" button
 	this.addTabButton = new OO.ui.ButtonWidget( {
 		icon: 'add',
-		label: this.getAddTabLabel(),
+		label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-addtab' ),
 		framed: false,
 		classes: [ 've-ui-mwTabberDialog-addTab' ]
 	} );
@@ -101,182 +110,106 @@ ve.ui.MWTabberBaseDialog.prototype.getBodyHeight = function () {
 };
 
 /**
- * Get label for add tab button (to be overridden by subclasses).
+ * Create the fields of a tab, other than its label.
  *
  * @abstract
- * @return {string} Label message
+ * @param {Object} tabPanel Tab panel, to add the inputs to
+ * @param {Object} tab
+ * @return {OO.ui.Element[]}
  */
-ve.ui.MWTabberBaseDialog.prototype.getAddTabLabel = function () {
-	throw new Error( 'getAddTabLabel must be implemented by subclass' );
-};
-
-/**
- * Get default tab label (to be overridden by subclasses).
- *
- * @abstract
- * @param {number} tabNumber Tab number
- * @return {string} Default label
- */
-ve.ui.MWTabberBaseDialog.prototype.getDefaultTabLabel = function ( /* tabNumber */ ) {
-	throw new Error( 'getDefaultTabLabel must be implemented by subclass' );
-};
-
-/**
- * Create field layouts for tab panel (to be implemented by subclasses).
- *
- * @abstract
- * @param {Object} tabPanel Tab panel object
- * @return {Array} Array of field layouts
- */
-ve.ui.MWTabberBaseDialog.prototype.createTabFields = function ( /* tabPanel */ ) {
+ve.ui.MWTabberBaseDialog.prototype.createTabFields = function ( /* tabPanel, tab */ ) {
 	throw new Error( 'createTabFields must be implemented by subclass' );
 };
 
 /**
- * Parse wikitext to extract tabs (to be implemented by subclasses).
- *
  * @abstract
- * @param {string} wikitext Wikitext to parse
- * @return {Array} Array of tab objects
+ * @param {string} wikitext
+ * @return {Object[]} Tabs
  */
 ve.ui.MWTabberBaseDialog.prototype.parseTabsFromWikitext = function ( /* wikitext */ ) {
 	throw new Error( 'parseTabsFromWikitext must be implemented by subclass' );
 };
 
 /**
- * Convert tabs to wikitext (to be implemented by subclasses).
- *
  * @abstract
- * @return {string} Wikitext representation
+ * @param {Object[]} tabs
+ * @return {string} Wikitext
  */
-ve.ui.MWTabberBaseDialog.prototype.convertTabsToWikitext = function () {
+ve.ui.MWTabberBaseDialog.prototype.convertTabsToWikitext = function ( /* tabs */ ) {
 	throw new Error( 'convertTabsToWikitext must be implemented by subclass' );
 };
 
 /**
- * Validate all tabs (to be implemented by subclasses).
- *
  * @abstract
- * @return {jQuery.Promise} Promise resolving to validation result
+ * @param {Object.<string,number[]>} invalid What validateAllTabs() found
+ * @return {string} Message that tells which tabs to fix
  */
-ve.ui.MWTabberBaseDialog.prototype.validateAllTabs = function () {
-	throw new Error( 'validateAllTabs must be implemented by subclass' );
-};
-
-/**
- * Get label placeholder text (to be overridden by subclasses).
- *
- * @abstract
- * @return {Function} Deferred message function
- */
-ve.ui.MWTabberBaseDialog.prototype.getLabelPlaceholder = function () {
-	throw new Error( 'getLabelPlaceholder must be implemented by subclass' );
-};
-
-/**
- * Get action button configuration (to be overridden by subclasses)
- *
- * @abstract
- * @return {Object} Button configuration with message keys
- */
-ve.ui.MWTabberBaseDialog.prototype.getActionButtonConfig = function () {
-	throw new Error( 'getActionButtonConfig must be implemented by subclass' );
-};
-
-/**
- * Get tab data for duplication (to be implemented by subclasses)
- *
- * @abstract
- * @param {Object} tabPanel Tab panel to duplicate
- * @return {Mixed} Data to pass to createTabPanel
- */
-ve.ui.MWTabberBaseDialog.prototype.getTabDataForDuplication = function ( /* tabPanel */ ) {
-	throw new Error( 'getTabDataForDuplication must be implemented by subclass' );
-};
-
-/**
- * Get empty tab data (to be implemented by subclasses)
- *
- * @abstract
- * @return {Object} Empty tab data
- */
-ve.ui.MWTabberBaseDialog.prototype.getEmptyTabData = function () {
-	throw new Error( 'getEmptyTabData must be implemented by subclass' );
-};
-
-/**
- * Create tab panel from parsed data (to be implemented by subclasses)
- *
- * @abstract
- * @param {Object} data Tab data
- * @return {Object} Tab panel
- */
-ve.ui.MWTabberBaseDialog.prototype.createTabPanelFromData = function ( /* data */ ) {
-	throw new Error( 'createTabPanelFromData must be implemented by subclass' );
-};
-
-/**
- * Get the localised validation error message (to be implemented by subclasses)
- *
- * @abstract
- * @param {Object} result Validation result
- * @return {string} Error message describing which tabs are invalid
- */
-ve.ui.MWTabberBaseDialog.prototype.getValidationErrorMessage = function ( /* result */ ) {
+ve.ui.MWTabberBaseDialog.prototype.getValidationErrorMessage = function ( /* invalid */ ) {
 	throw new Error( 'getValidationErrorMessage must be implemented by subclass' );
 };
 
 /**
- * Select and focus the first tab that failed validation (to be implemented by
- * subclasses)
- *
- * @abstract
- * @param {Object} result Validation result
+ * @return {Object} A new tab
  */
-ve.ui.MWTabberBaseDialog.prototype.focusFirstInvalidTab = function ( /* result */ ) {
-	throw new Error( 'focusFirstInvalidTab must be implemented by subclass' );
+ve.ui.MWTabberBaseDialog.prototype.getEmptyTab = function () {
+	return { label: '', level: 0 };
 };
 
 /**
- * Get new node data (to be implemented by subclasses)
+ * Get a tab as it is in the dialog now.
  *
- * @abstract
- * @param {string} wikitext Wikitext content
- * @return {Object} Node data
+ * @param {Object} tabPanel
+ * @return {Object} Copy of the tab
  */
-ve.ui.MWTabberBaseDialog.prototype.getNewNodeData = function ( /* wikitext */ ) {
-	throw new Error( 'getNewNodeData must be implemented by subclass' );
+ve.ui.MWTabberBaseDialog.prototype.getTab = function ( tabPanel ) {
+	const tab = Object.assign( ve.copy( tabPanel.tab ), { level: tabPanel.level } );
+	Object.entries( tabPanel.inputs ).forEach( ( [ name, input ] ) => {
+		tab[ name ] = input.getValue();
+	} );
+	return tab;
+};
+
+/**
+ * @protected
+ * @param {string} value
+ * @param {Object} tabPanel
+ * @return {boolean}
+ */
+ve.ui.MWTabberBaseDialog.prototype.isValidLabel = function ( value /* , tabPanel */ ) {
+	return !!value.trim();
 };
 
 /**
  * Create a new tab panel.
  *
- * @param {string} [label] Initial label value
- * @param {Mixed} [data] Additional data specific to tab type
- * @param {number} [level=0] 0 for a main tab, higher for a subtab
+ * @param {Object} tab
  * @return {Object} The created tab panel object
  */
-ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data, level = 0 ) {
-	const tabPanel = { level };
+ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( tab ) {
+	const { level } = tab;
+	// The level changes when the tab is moved
+	const tabPanel = { tab, level, inputs: {} };
 
 	tabPanel.tabOption = new ve.ui.MWTabberOutlineOptionWidget( { data: tabPanel, level } );
 
-	// Label input
-	tabPanel.labelInput = new OO.ui.TextInputWidget( {
-		value: label || '',
+	tabPanel.inputs.label = new OO.ui.TextInputWidget( {
+		value: tab.label,
 		required: true,
-		validate: 'non-empty',
-		placeholder: this.getLabelPlaceholder()
+		validate: ( value ) => this.isValidLabel( value, tabPanel ),
+		placeholder: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-label-placeholder' )
 	} );
-
 	// Show the new label in the list
-	tabPanel.labelInput.connect( this, { change: 'updateTabs' } );
+	tabPanel.inputs.label.connect( this, { change: 'updateTabs' } );
 
-	// Create move/duplicate/remove buttons
 	const actionButtons = this.createTabActionButtons( tabPanel );
 
-	// Create specific field layouts (implemented by subclasses)
-	const fields = this.createTabFields( tabPanel, data );
+	const fields = [
+		new OO.ui.FieldLayout( tabPanel.inputs.label, {
+			label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-label' ),
+			align: 'top'
+		} ),
+		...this.createTabFields( tabPanel, tab )
+	];
 
 	tabPanel.defaultCheckbox = new OO.ui.CheckboxInputWidget();
 	tabPanel.defaultCheckbox.connect( this, {
@@ -332,7 +265,6 @@ ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data, leve
  * @return {OO.ui.ButtonWidget[]}
  */
 ve.ui.MWTabberBaseDialog.prototype.createTabActionButtons = function ( tabPanel ) {
-	const buttonConfig = this.getActionButtonConfig();
 	const makeButton = ( icon, message, handler, flags = [] ) => {
 		const button = new OO.ui.ButtonWidget( {
 			label: OO.ui.deferMsg( message ),
@@ -361,11 +293,11 @@ ve.ui.MWTabberBaseDialog.prototype.createTabActionButtons = function ( tabPanel 
 	}
 
 	tabPanel.removeButton = makeButton(
-		'trash', buttonConfig.remove, [ 'onRemoveTabClick', tabPanel ], [ 'destructive' ]
+		'trash', 'tabberneue-visualeditor-mwtabberdialog-removetab', [ 'onRemoveTabClick', tabPanel ], [ 'destructive' ]
 	);
 	return [
 		...Object.values( tabPanel.moveButtons ),
-		makeButton( 'copy', buttonConfig.duplicate, [ 'onDuplicateClick', tabPanel ] ),
+		makeButton( 'copy', 'tabberneue-visualeditor-mwtabberdialog-duplicate', [ 'onDuplicateClick', tabPanel ] ),
 		tabPanel.removeButton
 	];
 };
@@ -400,7 +332,7 @@ ve.ui.MWTabberBaseDialog.prototype.focusSelectedTab = function () {
 	const item = this.outline.findSelectedItem();
 
 	if ( item && !OO.ui.isMobile() ) {
-		item.getData().labelInput.focus();
+		item.getData().inputs.label.focus();
 	}
 };
 
@@ -411,7 +343,8 @@ ve.ui.MWTabberBaseDialog.prototype.focusSelectedTab = function () {
  * @return {string}
  */
 ve.ui.MWTabberBaseDialog.prototype.getTabName = function ( index ) {
-	return this.tabPanels[ index ].labelInput.getValue().trim() || this.getDefaultTabLabel( index + 1 );
+	return this.tabPanels[ index ].inputs.label.getValue().trim() ||
+		OO.ui.msg( 'tabberneue-visualeditor-mwtabberdialog-tab', index + 1 );
 };
 
 /**
@@ -448,7 +381,7 @@ ve.ui.MWTabberBaseDialog.prototype.onDefaultTabChange = function ( tabPanel, sel
 ve.ui.MWTabberBaseDialog.prototype.loadDefaultTab = function ( attrs ) {
 	const value = ( attrs.default || '' ).trim();
 	const tabPanel = /^\d+$/.test( value ) ?
-		this.tabPanels.filter( ( panel ) => !panel.level && panel.labelInput.getValue().trim() )[ value - 1 ] :
+		this.tabPanels.filter( ( panel ) => !panel.level && panel.inputs.label.getValue().trim() )[ value - 1 ] :
 		null;
 
 	this.hadDefaultTab = !!tabPanel;
@@ -514,14 +447,11 @@ ve.ui.MWTabberBaseDialog.prototype.onDuplicateClick = function ( tabPanel ) {
 	const index = this.tabPanels.indexOf( tabPanel );
 	const end = ve.ui.MWTabberTree.getEnd( this.tabPanels, index );
 	const copies = this.tabPanels.slice( index, end ).map( ( original ) => {
-		const label = original.labelInput.getValue();
-		return this.createTabPanel(
-			label && original === tabPanel ?
-				OO.ui.msg( 'tabberneue-visualeditor-copy-suffix', label ) :
-				label,
-			this.getTabDataForDuplication( original ),
-			original.level
-		);
+		const tab = this.getTab( original );
+		if ( tab.label && original === tabPanel ) {
+			tab.label = OO.ui.msg( 'tabberneue-visualeditor-copy-suffix', tab.label );
+		}
+		return this.createTabPanel( tab );
 	} );
 
 	this.insertTabs( copies, end );
@@ -538,7 +468,7 @@ ve.ui.MWTabberBaseDialog.prototype.insertTabs = function ( tabPanels, index ) {
 	this.addPanels( tabPanels );
 	this.rebuildOutline();
 	this.selectTab( tabPanels[ 0 ] );
-	tabPanels[ 0 ].labelInput.focus();
+	tabPanels[ 0 ].inputs.label.focus();
 };
 
 /**
@@ -596,7 +526,7 @@ ve.ui.MWTabberBaseDialog.prototype.updateTabs = function () {
  * Handle Add Tab button click
  */
 ve.ui.MWTabberBaseDialog.prototype.onAddTabClick = function () {
-	this.insertTabs( [ this.createTabPanel() ], this.tabPanels.length );
+	this.insertTabs( [ this.createTabPanel( this.getEmptyTab() ) ], this.tabPanels.length );
 };
 
 /**
@@ -605,8 +535,9 @@ ve.ui.MWTabberBaseDialog.prototype.onAddTabClick = function () {
  * @param {Object} tabPanel The tab panel to add a subtab to
  */
 ve.ui.MWTabberBaseDialog.prototype.onAddSubtabClick = function ( tabPanel ) {
+	const tab = Object.assign( this.getEmptyTab(), { level: tabPanel.level + 1 } );
 	this.insertTabs(
-		[ this.createTabPanel( '', undefined, tabPanel.level + 1 ) ],
+		[ this.createTabPanel( tab ) ],
 		ve.ui.MWTabberTree.getEnd( this.tabPanels, this.tabPanels.indexOf( tabPanel ) )
 	);
 };
@@ -631,7 +562,7 @@ ve.ui.MWTabberBaseDialog.prototype.onRemoveTabClick = function ( tabPanel ) {
 /**
  * Get the tabs of the selected node.
  *
- * @return {Object[]} Data for createTabPanelFromData()
+ * @return {Object[]}
  */
 ve.ui.MWTabberBaseDialog.prototype.getTabs = function () {
 	const mwData = this.selectedNode && this.selectedNode.getAttribute( 'mw' );
@@ -642,12 +573,11 @@ ve.ui.MWTabberBaseDialog.prototype.getTabs = function () {
  * Write the tabs to the selected node, or insert a new one.
  */
 ve.ui.MWTabberBaseDialog.prototype.saveTabs = function () {
-	const newWikitext = this.convertTabsToWikitext();
-	let mwData;
+	const extsrc = this.convertTabsToWikitext( this.tabPanels.map( ( tabPanel ) => this.getTab( tabPanel ) ) );
 
 	if ( this.selectedNode ) {
-		mwData = ve.copy( this.selectedNode.getAttribute( 'mw' ) );
-		mwData.body.extsrc = newWikitext;
+		const mwData = ve.copy( this.selectedNode.getAttribute( 'mw' ) );
+		mwData.body.extsrc = extsrc;
 		mwData.attrs = mwData.attrs || {};
 		this.saveDefaultTab( mwData.attrs );
 		const surface = this.getFragment().getSurface();
@@ -655,16 +585,40 @@ ve.ui.MWTabberBaseDialog.prototype.saveTabs = function () {
 			surface.getDocument(), this.selectedNode.getOuterRange().start, { mw: mwData }
 		) );
 	} else {
-		mwData = this.getNewNodeData( newWikitext );
-		this.saveDefaultTab( mwData.attrs );
-		this.fragment.insertContent( [
-			{
-				type: this.constructor.static.modelClasses[ 0 ].static.name,
-				attributes: { mw: mwData }
-			},
-			{ type: '/' + this.constructor.static.modelClasses[ 0 ].static.name }
-		] );
+		const element = this.getNewElement();
+		element.attributes.mw.body.extsrc = extsrc;
+		this.saveDefaultTab( element.attributes.mw.attrs );
+		this.fragment.insertContent( [ element, { type: '/' + element.type } ] );
 	}
+};
+
+/**
+ * Check the inputs of all tabs, and mark those that are not valid.
+ *
+ * @return {jQuery.Promise} Resolves to the indexes of the tabs that are not valid,
+ *  for each of the validated inputs
+ */
+ve.ui.MWTabberBaseDialog.prototype.validateAllTabs = function () {
+	const invalid = {};
+	const checks = [];
+
+	this.constructor.static.validatedInputs.forEach( ( name ) => {
+		invalid[ name ] = [];
+		this.tabPanels.forEach( ( tabPanel, index ) => {
+			const input = tabPanel.inputs[ name ];
+			checks.push( input.getValidity().then(
+				() => {
+					input.setValidityFlag( true );
+				},
+				() => {
+					input.setValidityFlag( false );
+					invalid[ name ].push( index );
+				}
+			) );
+		} );
+	} );
+
+	return $.when( ...checks ).then( () => invalid );
 };
 
 /**
@@ -681,10 +635,10 @@ ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 			const tabs = this.getTabs();
 
 			if ( tabs.length === 0 ) {
-				tabs.push( this.getEmptyTabData() );
+				tabs.push( this.getEmptyTab() );
 			}
 
-			this.tabPanels = tabs.map( ( tab ) => this.createTabPanelFromData( tab ) );
+			this.tabPanels = tabs.map( ( tab ) => this.createTabPanel( tab ) );
 			this.loadDefaultTab( attrs );
 			this.addPanels( this.tabPanels );
 			this.rebuildOutline();
@@ -717,18 +671,22 @@ ve.ui.MWTabberBaseDialog.prototype.getTeardownProcess = function ( data ) {
 ve.ui.MWTabberBaseDialog.prototype.getActionProcess = function ( action ) {
 	if ( action === 'save' ) {
 		return new OO.ui.Process( () => this.validateAllTabs()
-			.then( ( result ) => {
-				if ( !result.valid ) {
+			.then( ( invalid ) => {
+				const input = this.constructor.static.validatedInputs
+					.find( ( name ) => invalid[ name ].length );
+				if ( input ) {
 					// Reject the action with a recoverable error so the dialog
 					// surfaces the validation message in its own error area
 					// (with working Dismiss/Try again buttons). Opening a
 					// separate OO.ui.alert here instead caused a contentless
 					// "Something went wrong" overlay with unresponsive buttons
 					// because the alert modal stole focus from the dialog (#314).
-					this.focusFirstInvalidTab( result );
+					const tabPanel = this.tabPanels[ invalid[ input ][ 0 ] ];
+					this.selectTab( tabPanel );
+					tabPanel.inputs[ input ].focus();
 					return $.Deferred().reject( [
 						new OO.ui.Error(
-							this.getValidationErrorMessage( result ),
+							this.getValidationErrorMessage( invalid ),
 							{ recoverable: true }
 						)
 					] ).promise();
