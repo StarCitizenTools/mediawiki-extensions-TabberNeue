@@ -31,7 +31,7 @@ ve.ui.MWTabberDialog.static.maxLevel = ve.ui.MWTabberTree.MAX_LEVEL;
 
 /**
  * What makes a marker a table row if it follows right after it, the same as
- * NOT_TABLE_ROW in TabSegmentSplitter.php.
+ * NOT_TABLE_ROW in TabSourceMap.php.
  */
 ve.ui.MWTabberDialog.static.tableRow = ':?-*:?\\|';
 
@@ -112,7 +112,7 @@ ve.ui.MWTabberDialog.prototype.parseTabsFromWikitext = function ( wikitext ) {
 
 /**
  * Parse the tabs of one level, each followed by its subtabs. This has to find
- * the same subtabs as TabSegmentSplitter::nestSubtabs() in PHP.
+ * the same subtabs as TabSourceMap::split() in PHP.
  *
  * @param {string[]} parts Wikitext of each tab, without the marker before it
  * @param {number} level

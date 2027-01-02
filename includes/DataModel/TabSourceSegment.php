@@ -38,6 +38,17 @@ class TabSourceSegment {
 	) {
 	}
 
+	/**
+	 * Whether there is a "=". Without one, all of it is text that makes no tab.
+	 */
+	public function hasBody(): bool {
+		return $this->bodyStart > 0;
+	}
+
+	public function getBody( string $source ): string {
+		return substr( $source, $this->bodyStart, $this->bodyEnd - $this->bodyStart );
+	}
+
 	public function getContent( string $source ): string {
 		return substr( $source, $this->contentStart, $this->contentEnd - $this->contentStart );
 	}

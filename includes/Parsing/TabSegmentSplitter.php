@@ -4,33 +4,14 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\TabberNeue\Parsing;
 
 use MediaWiki\Extension\TabberNeue\DataModel\TabSegment;
+use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
 use MediaWiki\Extension\TabberNeue\DataModel\TransclusionLine;
 
 /**
  * Pure splitting of <tabber> and <tabbertransclude> input syntax.
  * No MediaWiki dependencies — fully unit-testable.
- *
- * The VisualEditor dialog finds subtabs by the same rules, in
- * ve.ui.MWTabberDialog.js and ve.ui.MWTabberTree.js. So does TabSourceMap.
  */
 class TabSegmentSplitter {
-
-	/**
-	 * A pipe after the marker, with or without dashes before it, means a table
-	 * row: `|--||` in wikitext, or `|--|--|` and `|--|:-:|` in Markdown.
-	 */
-	public const NOT_TABLE_ROW = '(?!:?-*:?\|)';
-
-	/**
-	 * Most dashes a marker can have, which limits how deep tabbers can nest.
-	 * Each level holds a copy of the text below it, so hundreds of levels would
-	 * use up the memory.
-	 */
-	public const MAX_DASHES = 10;
-
-	/** What subtabs are put between, as content of the tab they are in */
-	public const SUBTABS_START = "<tabber>\n";
-	public const SUBTABS_END = "\n</tabber>";
 
 	/**
 	 * Splits <tabber> input into segments. Format:
@@ -45,38 +26,47 @@ class TabSegmentSplitter {
 	 */
 	public function splitTabber( string $wikitext ): array {
 		$segments = [];
-		foreach ( explode( '|-|', $wikitext ) as $segment ) {
-			if ( trim( $segment ) === '' ) {
+		foreach ( TabSourceMap::split( $wikitext ) as $segment ) {
+			if ( !$segment->hasBody() ) {
 				continue;
 			}
-			$parts = explode( '=', $segment, 2 );
-			if ( count( $parts ) < 2 ) {
-				continue;
+			$content = $segment->getBody( $wikitext );
+			if ( $segment->subtabs !== [] ) {
+				// The parser renders this tag like any other, and the level below it
+				// goes through here again.
+				$content .= "<tabber>\n" . self::moveUp( $wikitext, $segment->subtabs, 0 ) . "\n</tabber>";
 			}
-			$segments[] = new TabSegment( $parts[0], $this->nestSubtabs( $parts[1] ) );
+			$segments[] = new TabSegment(
+				substr( $wikitext, $segment->start, $segment->bodyStart - strlen( '=' ) - $segment->start ),
+				$content
+			);
 		}
 		return $segments;
 	}
 
 	/**
-	 * Wraps everything from the first `|--|` on in a <tabber> tag, one level up.
-	 * The parser then renders that tag like any other, and the level below it
-	 * goes through here again.
+	 * Writes subtabs with a dash less in their markers, and in those below them.
 	 *
-	 * Only at the start of a line, because `||--||` is a table cell with a dash.
-	 * Markers with more than MAX_DASHES dashes stay as text.
+	 * @param string $wikitext
+	 * @param TabSourceSegment[] $segments
+	 * @param int $level The level they get
 	 */
-	private function nestSubtabs( string $content ): string {
-		$parts = preg_split( '/^(?=\|--\|' . self::NOT_TABLE_ROW . ')/m', $content, 2 );
-		if ( $parts === false || count( $parts ) < 2 ) {
-			return $content;
+	private static function moveUp( string $wikitext, array $segments, int $level ): string {
+		$parts = [];
+		foreach ( $segments as $segment ) {
+			if ( !$segment->hasBody() ) {
+				$parts[] = substr( $wikitext, $segment->start, $segment->end - $segment->start );
+				continue;
+			}
+			$body = $segment->getBody( $wikitext );
+			$parts[] = substr( $wikitext, $segment->start, $segment->bodyStart - $segment->start ) .
+				// Right after a label, `|--|` can be text. With a level less, it would
+				// start a subtab there, and the space prevents that.
+				( str_starts_with( $body, '|-' ) ? ' ' : '' ) .
+				$body .
+				self::moveUp( $wikitext, $segment->subtabs, $level + 1 );
 		}
-		$subtabs = preg_replace(
-			'/^\|-(-{1,' . ( self::MAX_DASHES - 1 ) . '})\|' . self::NOT_TABLE_ROW . '/m',
-			'|$1|',
-			$parts[1]
-		);
-		return $parts[0] . self::SUBTABS_START . $subtabs . self::SUBTABS_END;
+		return implode( TabSourceMap::marker( $level ), $parts );
 	}
 
 	/**

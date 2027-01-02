@@ -58,41 +58,7 @@ class TabberTagHandler extends ExtensionTagHandler {
 		if ( substr( $page, $range->innerStart(), $range->innerLength() ) !== $src ) {
 			return null;
 		}
-		$segments = TabSourceMap::split( $src );
-		if ( TabSourceMap::hasMarkupAroundSubtabs( $src, $segments ) ) {
-			return null;
-		}
-		// They only differ for markers in odd places, like in the label of a subtab.
-		return TabSourceMap::outline( $src, $segments ) === $this->getOutline( $src ) ? $range->innerStart() : null;
-	}
-
-	/**
-	 * The same as TabSourceMap::outline(), but from the splitter that the legacy
-	 * parser uses.
-	 */
-	private function getOutline( string $src ): array {
-		$tabs = [];
-		foreach ( $this->splitter->splitTabber( $src ) as $segment ) {
-			$label = trim( $segment->rawLabel );
-			if ( $label === '' ) {
-				continue;
-			}
-			$content = $segment->rawContent;
-			$subtabs = [];
-			$subtabsStart = str_ends_with( $content, TabSegmentSplitter::SUBTABS_END ) ?
-				strpos( $content, TabSegmentSplitter::SUBTABS_START ) :
-				false;
-			if ( $subtabsStart !== false ) {
-				$subtabs = $this->getOutline( substr(
-					$content,
-					$subtabsStart + strlen( TabSegmentSplitter::SUBTABS_START ),
-					-strlen( TabSegmentSplitter::SUBTABS_END )
-				) );
-				$content = substr( $content, 0, $subtabsStart );
-			}
-			$tabs[] = [ $label, trim( $content ), $subtabs ];
-		}
-		return $tabs;
+		return TabSourceMap::hasMarkupAroundSubtabs( $src, TabSourceMap::split( $src ) ) ? null : $range->innerStart();
 	}
 
 	/** @inheritDoc */

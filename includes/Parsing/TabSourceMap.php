@@ -6,13 +6,32 @@ namespace MediaWiki\Extension\TabberNeue\Parsing;
 use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
 
 /**
- * Finds the same tabs as TabSegmentSplitter, but returns where they are in the
- * source instead of copies of it. This way an edited tab can be put back in the
- * place it came from.
+ * Finds the tabs and subtabs of a <tabber>, and where they are in the source.
+ * This way an edited tab can be put back in the place it came from.
+ *
+ * Subtab markers only count at the start of a line, because `||--||` is a table
+ * cell with a dash. Those with more than MAX_DASHES dashes, or that skip a level,
+ * are text.
+ *
+ * The VisualEditor dialog finds tabs by the same rules, in
+ * ve.ui.MWTabberDialog.js and ve.ui.MWTabberTree.js.
  *
  * No MediaWiki dependencies — fully unit-testable.
  */
 class TabSourceMap {
+
+	/**
+	 * A pipe after the marker, with or without dashes before it, means a table
+	 * row: `|--||` in wikitext, or `|--|--|` and `|--|:-:|` in Markdown.
+	 */
+	public const NOT_TABLE_ROW = '(?!:?-*:?\|)';
+
+	/**
+	 * Most dashes a marker can have, which limits how deep tabbers can nest.
+	 * Each level holds a copy of the text below it, so hundreds of levels would
+	 * use up the memory.
+	 */
+	public const MAX_DASHES = 10;
 
 	private const VOID_ELEMENTS = [ 'br', 'hr', 'img', 'link', 'meta', 'wbr' ];
 
@@ -61,9 +80,8 @@ class TabSourceMap {
 	 */
 	public static function hasMarkupAroundSubtabs( string $source, array $segments ): bool {
 		foreach ( $segments as $segment ) {
-			$text = substr( $source, $segment->bodyStart, $segment->bodyEnd - $segment->bodyStart );
 			if ( $segment->subtabs !== [] && (
-				self::hasOpenMarkup( $text ) ||
+				self::hasOpenMarkup( $segment->getBody( $source ) ) ||
 				self::hasMarkupAroundSubtabs( $source, $segment->subtabs )
 			) ) {
 				return true;
@@ -114,7 +132,7 @@ class TabSourceMap {
 	private static function findMarkers( string $source, int $from, int $to, int $level ): array {
 		$marker = preg_quote( self::marker( $level ), '/' );
 		preg_match_all(
-			$level === 0 ? "/$marker/" : "/^$marker" . TabSegmentSplitter::NOT_TABLE_ROW . '/m',
+			$level === 0 ? "/$marker/" : "/^$marker" . self::NOT_TABLE_ROW . '/m',
 			substr( $source, $from, $to - $from ),
 			$matches,
 			PREG_OFFSET_CAPTURE
@@ -130,7 +148,7 @@ class TabSourceMap {
 		$bodyStart = $start + $equals + 1;
 		$bodyEnd = $end;
 		$subtabs = [];
-		if ( $level + 2 <= TabSegmentSplitter::MAX_DASHES ) {
+		if ( $level + 2 <= self::MAX_DASHES ) {
 			$firstSubtab = self::findMarkers( $source, $bodyStart, $end, $level + 1 )[0] ?? null;
 			if ( $firstSubtab !== null ) {
 				$bodyEnd = $firstSubtab;

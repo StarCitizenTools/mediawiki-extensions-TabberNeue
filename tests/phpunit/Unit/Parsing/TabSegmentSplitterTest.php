@@ -108,7 +108,7 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 
 	/**
 	 * @covers ::splitTabber
-	 * @covers ::nestSubtabs
+	 * @covers ::moveUp
 	 * @dataProvider provideSubtabs
 	 */
 	public function testSplitTabberNestsSubtabs( string $content, string $expected ): void {
@@ -160,9 +160,22 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 				"\n|--|A1=\n<pre>\n|a|b|\n|---|---|\n|1|2|\n</pre>",
 				"\n<tabber>\n|-|A1=\n<pre>\n|a|b|\n|---|---|\n|1|2|\n</pre>\n</tabber>"
 			],
-			'most dashes a marker can have, and one more' => [
-				"\n|--|A1=\n|----------|X=x\n|-----------|Y=y",
-				"\n<tabber>\n|-|A1=\n|---------|X=x\n|-----------|Y=y\n</tabber>"
+			'level skipped in a subtab' => [
+				"\n|--|A1=\n|----|X=x\n|---|Y=y",
+				"\n<tabber>\n|-|A1=\n|----|X=x\n|--|Y=y\n</tabber>"
+			],
+			'marker right after the label of a subtab' => [
+				"\n|--|A1=|---|A1a=x",
+				"\n<tabber>\n|-|A1=|--|A1a=x\n</tabber>"
+			],
+			'marker in the label of a subtab' => [
+				"\n|--|x\n|---|y=z",
+				"\n<tabber>\n|-|x\n|---|y=z\n</tabber>"
+			],
+			// Without the space, it would be a marker
+			'text like a marker right after the label of a subtab' => [
+				"\n|--|A1=|--|x=y",
+				"\n<tabber>\n|-|A1= |--|x=y\n</tabber>"
 			],
 			'level skipped' => [ "\n|---|A1=a", "\n|---|A1=a" ],
 		];
