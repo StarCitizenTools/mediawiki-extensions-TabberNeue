@@ -82,7 +82,7 @@ Tab content I goes here.
 ### Transclusion
 With the transclusion mode, the syntax is different, and it's more similar to `<gallery>` syntax.
 
-The contents of the page of the tab that is open when the page loads (the first one, unless the `default` attribute says otherwise) will be transcluded. Other tabs will be transcluded on-demand with AJAX, performing a request to the MediaWiki api. Once requested, they won't be fetched again until the page is reloaded. Note that Tabbers on the transcluded page will not be rendered.
+The contents of the page of the [default tab](#default-tab) will be transcluded. Other tabs will be transcluded on-demand with AJAX, performing a request to the MediaWiki api. Once requested, they won't be fetched again until the page is reloaded. Note that Tabbers on the transcluded page will not be rendered.
 
 Tabs are created with `pageName|tabName`, and separated by a new line.
 ```html
@@ -130,16 +130,16 @@ Second tab content goes here.
 The `wrap` attribute also works on `<tabbertransclude>`. (A bare `<tabber wrap>` is accepted as shorthand for `wrap=true`.)
 
 ### Default tab
-The first tab is open when the page loads. To open another one, give its number, counting from 1, in the `default` attribute:
+Use the `default` attribute to choose which tab is open when the page loads, counting from 1:
 ```html
 <tabber default=2>
 |-|First Tab Title=
 First tab content goes here.
 |-|Second Tab Title=
-This tab is open when the page loads.
+Second tab content goes here.
 </tabber>
 ```
-A link to a tab still opens that tab. The first tab opens if there is no tab with that number. Tabs that are left out because they have no title are not counted. The `default` attribute also works on `<tabbertransclude>`, and in Lua as `default = 2`.
+It also works on `<tabbertransclude>`, and in Lua as `default = 2`.
 
 ### Lua
 
