@@ -82,7 +82,7 @@ Tab content I goes here.
 ### Transclusion
 With the transclusion mode, the syntax is different, and it's more similar to `<gallery>` syntax.
 
-The contents of the page of the first tab will be transcluded. Other tabs will be transcluded on-demand with AJAX, performing a request to the MediaWiki api. Once requested, they won't be fetched again until the page is reloaded. Note that Tabbers on the transcluded page will not be rendered.
+The contents of the page of the tab that is open when the page loads (the first one, unless the `default` attribute says otherwise) will be transcluded. Other tabs will be transcluded on-demand with AJAX, performing a request to the MediaWiki api. Once requested, they won't be fetched again until the page is reloaded. Note that Tabbers on the transcluded page will not be rendered.
 
 Tabs are created with `pageName|tabName`, and separated by a new line.
 ```html
