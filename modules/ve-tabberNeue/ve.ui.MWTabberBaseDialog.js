@@ -16,6 +16,8 @@ ve.ui.MWTabberBaseDialog = function VeUiMWTabberBaseDialog() {
 
 	// Properties
 	this.tabPanels = [];
+	// Whether the tag's `default` attribute pointed to a tab when the dialog opened.
+	this.hadDefaultTab = false;
 };
 
 /* Inheritance */
@@ -283,6 +285,15 @@ ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data ) {
 	// Create specific field layouts (implemented by subclasses)
 	const fields = this.createTabFields( tabPanel, data );
 
+	tabPanel.defaultCheckbox = new OO.ui.CheckboxInputWidget();
+	tabPanel.defaultCheckbox.connect( this, {
+		change: [ 'onDefaultTabChange', tabPanel ]
+	} );
+	fields.push( new OO.ui.FieldLayout( tabPanel.defaultCheckbox, {
+		label: OO.ui.deferMsg( 'tabberneue-visualeditor-default-tab' ),
+		align: 'inline'
+	} ) );
+
 	tabPanel.panel = new OO.ui.PanelLayout( {
 		expanded: false,
 		padded: false,
@@ -403,6 +414,56 @@ ve.ui.MWTabberBaseDialog.prototype.onTabLabelChange = function ( tabPanel ) {
 	if ( index !== -1 ) {
 		const displayLabel = newLabel || this.getDefaultTabLabel( index + 1 );
 		tabPanel.tabOption.setLabel( displayLabel );
+	}
+};
+
+/**
+ * Handle a change of a tab's default checkbox. At most one tab is the default.
+ *
+ * @param {Object} tabPanel The tab panel whose checkbox changed
+ * @param {boolean} selected
+ */
+ve.ui.MWTabberBaseDialog.prototype.onDefaultTabChange = function ( tabPanel, selected ) {
+	if ( selected ) {
+		this.tabPanels.forEach( ( other ) => {
+			if ( other !== tabPanel ) {
+				other.defaultCheckbox.setSelected( false );
+			}
+		} );
+	}
+};
+
+/**
+ * Select the tab that the `default` attribute points to, if there is one. Tabs
+ * without a label are not counted, because the parser leaves them out.
+ *
+ * @param {Object} attrs Attributes of the tag
+ */
+ve.ui.MWTabberBaseDialog.prototype.loadDefaultTab = function ( attrs ) {
+	const value = ( attrs.default || '' ).trim();
+	const tabPanel = /^\d+$/.test( value ) ?
+		this.tabPanels.filter( ( panel ) => panel.labelInput.getValue().trim() )[ value - 1 ] :
+		null;
+
+	this.hadDefaultTab = !!tabPanel;
+	if ( tabPanel ) {
+		tabPanel.defaultCheckbox.setSelected( true );
+	}
+};
+
+/**
+ * Write the default tab's current position to the `default` attribute. A value
+ * that does not point to a tab, such as a template parameter, is kept unless
+ * the user picks a tab.
+ *
+ * @param {Object} attrs Attributes of the tag, changed in place
+ */
+ve.ui.MWTabberBaseDialog.prototype.saveDefaultTab = function ( attrs ) {
+	const index = this.tabPanels.findIndex( ( panel ) => panel.defaultCheckbox.isSelected() );
+	if ( index !== -1 ) {
+		attrs.default = String( index + 1 );
+	} else if ( this.hadDefaultTab ) {
+		delete attrs.default;
 	}
 };
 
@@ -580,12 +641,14 @@ ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 	return ve.ui.MWTabberBaseDialog.super.prototype.getSetupProcess.call( this, data )
 		.next( () => {
 			let wikitext = '';
+			let attrs = {};
 
 			if ( this.selectedNode ) {
 				const mwData = this.selectedNode.getAttribute( 'mw' );
 				if ( mwData && mwData.body && mwData.body.extsrc !== undefined ) {
 					wikitext = mwData.body.extsrc;
 				}
+				attrs = mwData && mwData.attrs || {};
 			}
 
 			// Clear existing tabs
@@ -608,6 +671,8 @@ ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 				this.tabSelectWidget.addItems( [ tabPanel.tabOption ] );
 				this.tabContainer.addItems( [ tabPanel.panel ] );
 			} );
+
+			this.loadDefaultTab( attrs );
 
 			// Select the first tab
 			if ( this.tabPanels.length > 0 ) {
@@ -669,9 +734,12 @@ ve.ui.MWTabberBaseDialog.prototype.getActionProcess = function ( action ) {
 				if ( this.selectedNode ) {
 					mwData = ve.copy( this.selectedNode.getAttribute( 'mw' ) );
 					mwData.body.extsrc = newWikitext;
+					mwData.attrs = mwData.attrs || {};
+					this.saveDefaultTab( mwData.attrs );
 					this.fragment.changeAttributes( { mw: mwData } );
 				} else {
 					mwData = this.getNewNodeData( newWikitext );
+					this.saveDefaultTab( mwData.attrs );
 					this.fragment.insertContent( [
 						{
 							type: this.constructor.static.modelClasses[ 0 ].static.name,

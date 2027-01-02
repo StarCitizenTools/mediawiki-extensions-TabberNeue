@@ -8,9 +8,9 @@ use MediaWiki\Parser\PPFrame;
 use MediaWiki\Title\Title;
 
 /**
- * Renders the first (currently-selected) tab of a tabbertransclude by
+ * Renders the tab of a tabbertransclude that is open at first by
  * recursively parsing the {{:Title}} transclusion wikitext. Used only
- * for the leading tab; subsequent tabs use LazyTransclusionRenderer.
+ * for that tab; the others use LazyTransclusionRenderer.
  */
 class EagerTransclusionRenderer {
 	public function render( Title $title, Parser $parser, PPFrame $frame ): string {

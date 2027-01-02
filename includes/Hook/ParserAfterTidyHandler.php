@@ -22,10 +22,10 @@ class ParserAfterTidyHandler implements ParserAfterTidyHook {
 
 	/**
 	 * A panel's opening tag, as TabberRenderer writes it and tidy serializes
-	 * it, followed by an empty paragraph.
+	 * it, with any modifier classes, followed by an empty paragraph.
 	 */
 	private const EMPTY_PARAGRAPH_AT_PANEL_START =
-		'#(<div class="tabber__panel"(?: [a-z-]+="[^"]*")*>)<p class="mw-empty-elt">\s*</p>#';
+		'#(<div class="tabber__panel(?: [^"]*)?"(?: [a-z-]+="[^"]*")*>)<p class="mw-empty-elt">\s*</p>#';
 
 	/**
 	 * @see https://www.mediawiki.org/wiki/Manual:Hooks/ParserAfterTidy

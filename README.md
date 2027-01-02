@@ -112,7 +112,7 @@ Tab content I goes here.
 ### Transclusion
 With the transclusion mode, the syntax is different, and it's more similar to `<gallery>` syntax.
 
-The contents of the page of the first tab will be transcluded. Other tabs will be transcluded on-demand with AJAX, performing a request to the MediaWiki api. Once requested, they won't be fetched again until the page is reloaded. Note that Tabbers on the transcluded page will not be rendered.
+The contents of the page of the [default tab](#default-tab) will be transcluded. Other tabs will be transcluded on-demand with AJAX, performing a request to the MediaWiki api. Once requested, they won't be fetched again until the page is reloaded. Note that Tabbers on the transcluded page will not be rendered.
 
 Tabs are created with `pageName|tabName`, and separated by a new line.
 ```html
@@ -158,6 +158,18 @@ Second tab content goes here.
 </tabber>
 ```
 The `wrap` attribute also works on `<tabbertransclude>`. (A bare `<tabber wrap>` is accepted as shorthand for `wrap=true`.)
+
+### Default tab
+Use the `default` attribute to choose which tab is open when the page loads, counting from 1:
+```html
+<tabber default=2>
+|-|First Tab Title=
+First tab content goes here.
+|-|Second Tab Title=
+Second tab content goes here.
+</tabber>
+```
+It also works on `<tabbertransclude>`, and in Lua as `default = 2`.
 
 ### Lua
 

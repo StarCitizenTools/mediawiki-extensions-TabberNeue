@@ -52,31 +52,12 @@ ve.ce.MWTabberTranscludeNode.prototype.onSetup = function () {
 };
 
 /**
- * HACK: Render a simple static tab header for preview
+ * Shared with the Tabber node, whose file is loaded before this one.
  *
- * Since it is only for preview it does not have to be fancy,
- * just having the right HTML and CSS will be sufficient
- *
- * @param {HTMLElement} tabber
+ * @inheritdoc ve.ce.MWTabberNode
  */
-ve.ce.MWTabberTranscludeNode.prototype.renderHeader = function ( tabber ) {
-	const nestedTabbers = tabber.querySelectorAll( '.tabber__panel:first-child .tabber' );
-	const renderSingleHeader = function ( element ) {
-		const firstTab = element.querySelector( ':scope > .tabber__header > .tabber__tabs > .tabber__tab' );
-		if ( firstTab ) {
-			firstTab.setAttribute( 'aria-selected', 'true' );
-		}
-	};
-
-	if ( nestedTabbers.length > 0 ) {
-		Array.prototype.forEach.call( nestedTabbers, ( nestedTabber ) => {
-			renderSingleHeader( nestedTabber );
-		} );
-	}
-
-	renderSingleHeader( tabber );
-	ve.ce.MWTabberTranscludeNode.static.lastHeader = tabber.firstElementChild;
-};
+ve.ce.MWTabberTranscludeNode.prototype.renderHeader =
+	ve.ce.MWTabberNode.prototype.renderHeader;
 
 /* Registration */
 

@@ -34,4 +34,27 @@ class TabberRendererTest extends MediaWikiUnitTestCase {
 			'mixed case WRAP=False' => [ [ 'wrap' => 'False' ], true, false ],
 		];
 	}
+
+	/**
+	 * @covers ::resolveDefaultTab
+	 * @dataProvider provideDefaultArgs
+	 */
+	public function testResolveDefaultTab( array $args, int $expected ): void {
+		$this->assertSame( $expected, TabberRenderer::resolveDefaultTab( $args, 3 ) );
+	}
+
+	public static function provideDefaultArgs(): array {
+		return [
+			'no arg' => [ [], 0 ],
+			'first' => [ [ 'default' => '1' ], 0 ],
+			'second' => [ [ 'default' => '2' ], 1 ],
+			'last' => [ [ 'default' => '3' ], 2 ],
+			'surrounding space' => [ [ 'default' => ' 2 ' ], 1 ],
+			'too high' => [ [ 'default' => '4' ], 0 ],
+			'zero' => [ [ 'default' => '0' ], 0 ],
+			'negative' => [ [ 'default' => '-1' ], 0 ],
+			'not a number' => [ [ 'default' => 'Second' ], 0 ],
+			'bare attribute' => [ [ 'default' => '' ], 0 ],
+		];
+	}
 }

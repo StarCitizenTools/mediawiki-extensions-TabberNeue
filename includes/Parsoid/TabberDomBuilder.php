@@ -57,7 +57,8 @@ class TabberDomBuilder {
 	 * A label given as a PFragment is always parsed, because it holds markup
 	 * that has no plain text form. Content is wikitext, or a DocumentFragment
 	 * used as it is. Content given as a Closure that returns either is only
-	 * made for tabs that are kept, in order.
+	 * made for tabs that are kept, in order. With $idsBeforeContent, the Closure
+	 * is told whether its tab is the one that is open at first.
 	 *
 	 * @param ParsoidExtensionAPI $extApi
 	 * @param list<array{label:string|PFragment,content:string|PFragment|DocumentFragment|Closure}> $tabs
@@ -99,10 +100,10 @@ class TabberDomBuilder {
 			$contents[] = $content;
 		}
 		if ( $idsBeforeContent ) {
-			$contents = array_map(
-				fn ( $content ) => $this->makeContent( $extApi, $content ),
-				$contents
-			);
+			$defaultTab = TabberRenderer::resolveDefaultTab( $args, count( $contents ) );
+			foreach ( $contents as $i => $content ) {
+				$contents[$i] = $this->makeContent( $extApi, $content, $i === $defaultTab );
+			}
 		}
 
 		if ( $tabModels === [] ) {
@@ -171,10 +172,11 @@ class TabberDomBuilder {
 
 	private function makeContent(
 		ParsoidExtensionAPI $extApi,
-		string|PFragment|DocumentFragment|Closure $content
+		string|PFragment|DocumentFragment|Closure $content,
+		bool $isDefault = false
 	): DocumentFragment {
 		if ( $content instanceof Closure ) {
-			$content = $content();
+			$content = $content( $isDefault );
 		}
 		return $content instanceof DocumentFragment ? $content : $this->parseContent( $extApi, $content );
 	}

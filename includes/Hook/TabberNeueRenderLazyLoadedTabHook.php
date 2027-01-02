@@ -8,7 +8,7 @@ use MediaWiki\Title\Title;
 /**
  * Handler interface for the TabberNeueRenderLazyLoadedTab hook, which runs when
  * TabberNeue renders the placeholder for a lazy-loaded transclusion tab (every
- * tab except the first). Both the legacy parser and Parsoid run it.
+ * tab except the one that is open at first). Both the legacy parser and Parsoid run it.
  *
  * Handlers set $result to replacement HTML, or leave it null to keep the
  * default unchanged.

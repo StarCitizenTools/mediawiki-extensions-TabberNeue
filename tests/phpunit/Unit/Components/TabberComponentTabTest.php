@@ -26,6 +26,7 @@ class TabberComponentTabTest extends MediaWikiUnitTestCase {
 
 		$this->assertSame( 'Hello', $data['label'] );
 		$this->assertSame( '<p>body</p>', $data['content'] );
+		$this->assertFalse( $data['is-default'] );
 
 		$this->assertSame(
 			[

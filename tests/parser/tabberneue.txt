@@ -439,3 +439,23 @@ Numbers=
 <li>four</li></ol>
 <p class="mw-empty-elt"></p></div></div></div>
 !! end
+
+!! test
+TabberNeue: default attribute marks the panel of that tab
+!! config
+wgTabberNeueParseTabName=false
+wgTabberNeueAddTabPrefix=true
+!! wikitext
+<tabber default=2>
+|-|A=
+content A
+|-|B=
+content B
+</tabber>
+!! html
+<div class="tabber tabber--init"><header class="tabber__header"><button class="tabber__header__prev" tabindex="-1" type="button" aria-hidden="true"></button><nav class="tabber__tabs" role="tablist"><a class="tabber__tab" role="tab" id="tabber-A-label" href="#tabber-A" aria-controls="tabber-A">A</a><a class="tabber__tab" role="tab" id="tabber-B-label" href="#tabber-B" aria-controls="tabber-B">B</a></nav><button class="tabber__header__next" tabindex="-1" type="button" aria-hidden="true"></button></header><div class="tabber__section"><div class="tabber__panel" role="tabpanel" tabindex="0" id="tabber-A" aria-labelledby="tabber-A-label"><p>content A
+</p>
+<p class="mw-empty-elt"></p></div><div class="tabber__panel tabber__panel--default" role="tabpanel" tabindex="0" id="tabber-B" aria-labelledby="tabber-B-label"><p>content B
+</p>
+<p class="mw-empty-elt"></p></div></div></div>
+!! end

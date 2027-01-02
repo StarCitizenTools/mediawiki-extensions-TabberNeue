@@ -199,6 +199,22 @@ describe( 'createTabber', () => {
 		expect( t.getDefaultTab() ).toBe( tabs[ 0 ] );
 	} );
 
+	it( 'getDefaultTab returns the tab whose panel the server marked', () => {
+		element.querySelector( '#p2' ).classList.add( 'tabber__panel--default' );
+		const t = make();
+		const tabs = element.querySelectorAll( '.tabber__tab' );
+		expect( t.getDefaultTab() ).toBe( tabs[ 1 ] );
+	} );
+
+	it( 'getDefaultTab ignores a mark in a nested tabber', () => {
+		const nested = document.createElement( 'div' );
+		nested.className = 'tabber__panel tabber__panel--default';
+		element.querySelector( '#p2' ).appendChild( nested );
+		const t = make();
+		const tabs = element.querySelectorAll( '.tabber__tab' );
+		expect( t.getDefaultTab() ).toBe( tabs[ 0 ] );
+	} );
+
 	describe( 'clipped scroll compensation', () => {
 		it( 'transfers a scrolled section offset to the page scroll', () => {
 			// Something outside the module scrolled the section itself to reveal

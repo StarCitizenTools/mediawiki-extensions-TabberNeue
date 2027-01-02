@@ -65,11 +65,10 @@ class TabberTranscludeHandler {
 		);
 		$transclusionTabs = $processor->process( $input );
 
-		$isFirstTab = true;
+		$defaultTab = TabberRenderer::resolveDefaultTab( $args, count( $transclusionTabs ) );
 		$tabModels = [];
-		foreach ( $transclusionTabs as $transclusionTab ) {
-			$content = $this->buildTabContent( $transclusionTab, $parser, $frame, $isFirstTab );
-			$isFirstTab = false;
+		foreach ( $transclusionTabs as $i => $transclusionTab ) {
+			$content = $this->buildTabContent( $transclusionTab, $parser, $frame, $i === $defaultTab );
 			$tabModels[] = new TabModel( $transclusionTab->id, $transclusionTab->label, $content );
 		}
 
@@ -85,14 +84,14 @@ class TabberTranscludeHandler {
 		TransclusionTab $transclusionTab,
 		Parser $parser,
 		PPFrame $frame,
-		bool $isFirstTab
+		bool $isDefaultTab
 	): string {
 		if ( !$transclusionTab->titleResult->isSuccess() ) {
 			return $transclusionTab->titleResult->getErrorBoxOrThrow();
 		}
 		$title = $transclusionTab->titleResult->getTitleOrThrow();
 
-		$content = $isFirstTab
+		$content = $isDefaultTab
 			? $this->eagerRenderer->render( $title, $parser, $frame )
 			: $this->lazyRenderer->render( $title );
 

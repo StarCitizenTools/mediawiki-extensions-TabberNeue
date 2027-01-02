@@ -17,9 +17,9 @@ use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
  * Renders <tabbertransclude> in Parsoid. The legacy parser keeps using
  * TabberTranscludeHandler.
  *
- * As with the legacy parser, the first tab shows its page, and the other tabs
+ * As with the legacy parser, the default tab shows its page, and the other tabs
  * show a placeholder that the frontend replaces with the page when the tab is
- * opened. Parsoid parses the first tab's page as part of this page, so its
+ * opened. Parsoid parses the default tab's page as part of this page, so its
  * headings and references work as they do anywhere else on it.
  */
 class TabberTranscludeTagHandler extends ExtensionTagHandler {
@@ -34,23 +34,20 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 
 	/** @inheritDoc */
 	public function sourceToDom( ParsoidExtensionAPI $extApi, string $src, array $extArgs ): DocumentFragment {
-		$isFirstTab = true;
 		$tabs = [];
 		foreach ( $this->splitter->splitTransclude( $src ) as $line ) {
 			$titleResult = $this->titleResolver->resolve( $line->pageName );
 			$tabs[] = [
 				'label' => $line->rawLabel,
-				// Made only for tabs whose label is kept, so the first of those
-				// is the one that shows its page, as with the legacy parser.
-				'content' => function () use ( $extApi, $titleResult, &$isFirstTab ) {
-					$isFirst = $isFirstTab;
-					$isFirstTab = false;
+				// Made only for tabs whose label is kept, so only those are
+				// counted, as with the legacy parser.
+				'content' => function ( bool $isDefault ) use ( $extApi, $titleResult ) {
 					if ( !$titleResult->isSuccess() ) {
 						return $extApi->htmlToDom( $titleResult->getErrorBoxOrThrow() );
 					}
 					$title = $titleResult->getTitleOrThrow();
 					$this->addTemplate( $extApi, $title );
-					return $isFirst
+					return $isDefault
 						? sprintf( '{{:%s}}', $title->getPrefixedText() )
 						: $extApi->htmlToDom( $this->lazyRenderer->render( $title ) );
 				},
@@ -69,7 +66,7 @@ class TabberTranscludeTagHandler extends ExtensionTagHandler {
 	/**
 	 * Records the page as a template, so this page is re-rendered when it is
 	 * edited and the placeholder's revision stays current. Parsoid records the
-	 * first tab's page itself when it transcludes it, but not the others.
+	 * default tab's page itself when it transcludes it, but not the others.
 	 * Inside MediaWiki the metadata is a ParserOutput, whose addTemplate() is
 	 * not part of Parsoid's interface.
 	 */

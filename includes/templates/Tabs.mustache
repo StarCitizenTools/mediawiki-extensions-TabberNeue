@@ -11,7 +11,7 @@
 
 	}}<div class="tabber__section">{{!
 		}}{{#array-tabs}}{{!
-			}}<div class="tabber__panel" role="tabpanel" tabindex="0" {{#array-tabpanel-attributes}} {{key}}="{{value}}"{{/array-tabpanel-attributes}}>{{{content}}}</div>{{!
+			}}<div class="tabber__panel{{#is-default}} tabber__panel--default{{/is-default}}" role="tabpanel" tabindex="0" {{#array-tabpanel-attributes}} {{key}}="{{value}}"{{/array-tabpanel-attributes}}>{{{content}}}</div>{{!
 		}}{{/array-tabs}}{{!
 	}}</div>{{!
 }}</div>
