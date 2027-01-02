@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\TabberNeue\Parsoid;
 
 use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
-use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSourceMap;
 use Wikimedia\Parsoid\Core\ClientError;
 use Wikimedia\Parsoid\DOM\Comment;
@@ -279,7 +278,7 @@ class TabberSourceSerializer {
 	 */
 	private static function escapeTabberSyntax( string $wikitext, int $level ): string {
 		// Of this tab's subtabs, and of all levels above
-		$subtabMarkerEnd = '-{2,' . ( $level + 2 ) . '}\|' . TabSegmentSplitter::NOT_TABLE_ROW;
+		$subtabMarkerEnd = '-{2,' . ( $level + 2 ) . '}\|' . TabSourceMap::NOT_TABLE_ROW;
 		$wikitext = preg_replace( '#</(?=tabber[\s>])#i', '&lt;/', $wikitext );
 		$wikitext = preg_replace_callback(
 			'#<nowiki>.*?</nowiki>#s',

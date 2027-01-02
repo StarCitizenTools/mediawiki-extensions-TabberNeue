@@ -156,5 +156,84 @@
 				"level": 0
 			}
 		]
+	},
+	{
+		"name": "a marker right after the label of a subtab",
+		"wikitext": "|-|A=\n|--|B=|---|C=c",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "",
+				"level": 0
+			},
+			{
+				"label": "B",
+				"content": "",
+				"level": 1
+			},
+			{
+				"label": "C",
+				"content": "c",
+				"level": 2
+			}
+		]
+	},
+	{
+		"name": "a marker in the label of a subtab",
+		"wikitext": "|-|A=\n|--|x\n|---|y=z",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "",
+				"level": 0
+			},
+			{
+				"label": "x\n|---|y",
+				"content": "z",
+				"level": 1
+			}
+		]
+	},
+	{
+		"name": "text like a marker right after the label of a subtab",
+		"wikitext": "|-|A=\n|--|B=|--|C=c",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "",
+				"level": 0
+			},
+			{
+				"label": "B",
+				"content": "|--|C=c",
+				"level": 1
+			}
+		]
+	},
+	{
+		"name": "text like a marker two levels down",
+		"wikitext": "|-|A=\n|--|B=\n|---|C=|---|D=d\n|--|E=e",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "",
+				"level": 0
+			},
+			{
+				"label": "B",
+				"content": "",
+				"level": 1
+			},
+			{
+				"label": "C",
+				"content": "|---|D=d",
+				"level": 2
+			},
+			{
+				"label": "E",
+				"content": "e",
+				"level": 1
+			}
+		]
 	}
 ]

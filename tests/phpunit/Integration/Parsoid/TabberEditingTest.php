@@ -52,6 +52,8 @@ class TabberEditingTest extends PageParsingTestCase {
 		yield 'html, headings and odd spacing' => [ "==H==\n<small>x</small><br>\n\n\n\n===  I  ===\n tail", 'tail' ];
 		yield 'links' => [ "[[Main Page|m]][[File:Nope.png|thumb|10px|  cap]] http://example.org tail", 'tail' ];
 		yield 'multibyte text' => [ "日本語  é\n*ü\n\ntail", 'tail' ];
+		yield 'subtab marker in the label of a subtab' => [ "a\n|--|x\n|---|y=z", 'z' ];
+		yield 'text like a subtab marker in a subtab' => [ "a\n|--|S=|--|T=t", 'a' ];
 		yield 'subtab lines that make no subtab' => [ "a\n|--|TODO text\n|--|more", 'a' ];
 		yield 'table row that looks like a subtab marker' => [ "{|\n|a\n|--||x\n|b\n|}\n\ntail", 'tail' ];
 		// Parsoid moves the template's text out of the table, and used to lose the table
@@ -318,7 +320,6 @@ class TabberEditingTest extends PageParsingTestCase {
 		yield 'self-closed' => [ '<tabber />' ];
 		yield 'no tabs' => [ '<tabber>x</tabber>' ];
 		yield 'tab that is not shown' => [ '<tabber>[[Category:X]]=a|-|B=b</tabber>' ];
-		yield 'splitters disagree' => [ "<tabber>\n|-|A=a\n|--|x\n|---|y=z\n</tabber>" ];
 		yield 'Lua' => [ '{{#invoke:Editing|tabs}}' ];
 	}
 
