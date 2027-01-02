@@ -93,6 +93,12 @@
 	overflow: visible;
 }
 
+// A tabber that opens on another tab shows that tab's panel first until the JS
+// takes over, and for good without JS.
+.tabber--init > .tabber__section > .tabber__panel--default {
+	order: -1;
+}
+
 // Basic nojs support
 /* stylelint-disable-next-line selector-class-pattern */
 .client-nojs {
@@ -128,7 +134,6 @@
 			}
 
 			> .tabber__section > .tabber__panel--default {
-				order: -1;
 				height: max-content;
 			}
 		}
