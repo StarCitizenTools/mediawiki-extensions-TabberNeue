@@ -35,6 +35,11 @@ ve.ui.MWTabberDialog.static.maxLevel = ve.ui.MWTabberTree.MAX_LEVEL;
  */
 ve.ui.MWTabberDialog.static.tableRow = ':?-*:?\\|';
 
+/**
+ * What ends a label, a tab or the whole tabber. Labels have no way to escape it.
+ */
+ve.ui.MWTabberDialog.static.forbiddenInLabel = /=|\|-\||<\/tabber/i;
+
 /* Methods */
 
 /**
@@ -72,6 +77,10 @@ ve.ui.MWTabberDialog.prototype.getActionButtonConfig = function () {
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) {
+	tabPanel.labelInput.setValidation(
+		( value ) => !!value.trim() && !this.constructor.static.forbiddenInLabel.test( value )
+	);
+
 	// Content input
 	tabPanel.contentInput = new OO.ui.MultilineTextInputWidget( {
 		value: content || '',
@@ -224,10 +233,24 @@ ve.ui.MWTabberDialog.prototype.validateAllTabs = function () {
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.getValidationErrorMessage = function ( result ) {
-	return OO.ui.msg(
-		'tabberneue-visualeditor-mwtabberdialog-error-empty-label',
-		this.getTabNames( result.invalidTabs )
-	);
+	const isEmpty = ( index ) => !this.tabPanels[ index ].labelInput.getValue().trim();
+	const empty = result.invalidTabs.filter( isEmpty );
+	const forbidden = result.invalidTabs.filter( ( index ) => !isEmpty( index ) );
+	const messages = [];
+
+	if ( empty.length ) {
+		messages.push( OO.ui.msg(
+			'tabberneue-visualeditor-mwtabberdialog-error-empty-label',
+			this.getTabNames( empty )
+		) );
+	}
+	if ( forbidden.length ) {
+		messages.push( OO.ui.msg(
+			'tabberneue-visualeditor-mwtabberdialog-error-invalid-label',
+			this.getTabNames( forbidden )
+		) );
+	}
+	return messages.join( ' ' );
 };
 
 /**
