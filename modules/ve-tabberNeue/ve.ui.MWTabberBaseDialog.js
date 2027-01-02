@@ -28,6 +28,12 @@ OO.inheritClass( ve.ui.MWTabberBaseDialog, ve.ui.MWExtensionDialog );
 
 ve.ui.MWTabberBaseDialog.static.size = 'larger';
 
+/**
+ * Highest level a tab can have, where 0 is a main tab. Above 0, tabs can have
+ * subtabs.
+ */
+ve.ui.MWTabberBaseDialog.static.maxLevel = 0;
+
 ve.ui.MWTabberBaseDialog.static.actions = [
 	{
 		action: 'save',
@@ -52,32 +58,28 @@ ve.ui.MWTabberBaseDialog.prototype.initialize = function () {
 	// Parent method
 	ve.ui.MWTabberBaseDialog.super.prototype.initialize.call( this );
 
-	// Tab select widget for navigation
-	this.tabSelectWidget = new OO.ui.TabSelectWidget( {
-		classes: [ 've-ui-mwTabberDialog-tabSelect' ]
+	// List of tabs
+	this.outline = new ve.ui.MWTabberOutlineWidget( {
+		maxLevel: this.constructor.static.maxLevel
 	} );
-	this.tabSelectWidget.connect( this, { select: 'onTabSelect' } );
-
-	// Wrap tab select in scrollable container
-	const $tabSelectWrapper = $( '<div>' )
-		.addClass( 've-ui-mwTabberDialog-tabSelectWrapper' )
-		.append( this.tabSelectWidget.$element );
+	this.outline.connect( this, {
+		select: 'onTabSelect',
+		move: 'moveTab',
+		choose: 'focusSelectedTab'
+	} );
 
 	// "Add Tab" button
 	this.addTabButton = new OO.ui.ButtonWidget( {
 		icon: 'add',
 		label: this.getAddTabLabel(),
-		framed: false
+		framed: false,
+		classes: [ 've-ui-mwTabberDialog-addTab' ]
 	} );
 	this.addTabButton.connect( this, { click: 'onAddTabClick' } );
 
-	// Sticky header with tabs and add button
-	const $stickyHeader = $( '<div>' )
-		.addClass( 've-ui-mwTabberDialog-stickyHeader' )
-		.append(
-			$tabSelectWrapper,
-			this.addTabButton.$element
-		);
+	const $outlinePane = $( '<div>' )
+		.addClass( 've-ui-mwTabberDialog-outlinePane' )
+		.append( this.outline.$element, this.addTabButton.$element );
 
 	// Container for tab panels
 	this.tabContainer = new OO.ui.StackLayout( {
@@ -86,18 +88,16 @@ ve.ui.MWTabberBaseDialog.prototype.initialize = function () {
 		classes: [ 've-ui-mwTabberDialog-tabContainer' ]
 	} );
 
-	// Panel to hold everything
-	const panel = new OO.ui.PanelLayout( {
-		expanded: false,
-		padded: true,
-		classes: [ 've-ui-mwTabberDialog-panel' ]
-	} );
-
-	panel.$element.append( this.tabContainer.$element );
-
 	this.$body
 		.addClass( 've-ui-mwTabberDialog-content' )
-		.append( $stickyHeader, panel.$element );
+		.append( $outlinePane, this.tabContainer.$element );
+};
+
+/**
+ * @inheritdoc
+ */
+ve.ui.MWTabberBaseDialog.prototype.getBodyHeight = function () {
+	return 480;
 };
 
 /**
@@ -253,18 +253,13 @@ ve.ui.MWTabberBaseDialog.prototype.getNewNodeData = function ( /* wikitext */ ) 
  *
  * @param {string} [label] Initial label value
  * @param {Mixed} [data] Additional data specific to tab type
+ * @param {number} [level=0] 0 for a main tab, higher for a subtab
  * @return {Object} The created tab panel object
  */
-ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data ) {
-	const tabPanel = {};
-	const tabNumber = this.tabPanels.length + 1;
-	const defaultLabel = label || this.getDefaultTabLabel( tabNumber );
+ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data, level = 0 ) {
+	const tabPanel = { level };
 
-	tabPanel.tabOption = new OO.ui.TabOptionWidget( {
-		data: tabNumber,
-		label: defaultLabel,
-		classes: [ 've-ui-mwTabberDialog-tabOption' ]
-	} );
+	tabPanel.tabOption = new ve.ui.MWTabberOutlineOptionWidget( { data: tabPanel, level } );
 
 	// Label input
 	tabPanel.labelInput = new OO.ui.TextInputWidget( {
@@ -274,13 +269,11 @@ ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data ) {
 		placeholder: this.getLabelPlaceholder()
 	} );
 
-	// Update tab option label when input changes
-	tabPanel.labelInput.connect( this, {
-		change: [ 'onTabLabelChange', tabPanel ]
-	} );
+	// Show the new label in the list
+	tabPanel.labelInput.connect( this, { change: 'updateTabs' } );
 
 	// Create move/duplicate/remove buttons
-	this.createTabActionButtons( tabPanel );
+	const actionButtons = this.createTabActionButtons( tabPanel );
 
 	// Create specific field layouts (implemented by subclasses)
 	const fields = this.createTabFields( tabPanel, data );
@@ -289,23 +282,22 @@ ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data ) {
 	tabPanel.defaultCheckbox.connect( this, {
 		change: [ 'onDefaultTabChange', tabPanel ]
 	} );
-	fields.push( new OO.ui.FieldLayout( tabPanel.defaultCheckbox, {
+	tabPanel.defaultField = new OO.ui.FieldLayout( tabPanel.defaultCheckbox, {
 		label: OO.ui.deferMsg( 'tabberneue-visualeditor-default-tab' ),
 		align: 'inline'
-	} ) );
+	} );
+	fields.push( tabPanel.defaultField );
 
 	tabPanel.panel = new OO.ui.PanelLayout( {
 		expanded: false,
 		padded: false,
 		framed: false,
-		classes: [ 've-ui-mwTabberDialog-tabPanel' ],
-		scrollable: true
+		classes: [ 've-ui-mwTabberDialog-tabPanel' ]
 	} );
 
 	// Header with action buttons
 	tabPanel.$title = $( '<span>' )
-		.addClass( 've-ui-mwTabberDialog-tabPanel-title' )
-		.text( this.getDefaultTabLabel( tabNumber ) );
+		.addClass( 've-ui-mwTabberDialog-tabPanel-title' );
 
 	const $header = $( '<div>' )
 		.addClass( 've-ui-mwTabberDialog-tabPanel-header' )
@@ -313,15 +305,22 @@ ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data ) {
 			tabPanel.$title,
 			$( '<div>' )
 				.addClass( 've-ui-mwTabberDialog-tabPanel-actions' )
-				.append(
-					tabPanel.moveLeftButton.$element,
-					tabPanel.moveRightButton.$element,
-					tabPanel.duplicateButton.$element,
-					tabPanel.removeButton.$element
-				)
+				.append( actionButtons.map( ( button ) => button.$element ) )
 		);
 
 	tabPanel.panel.$element.append( $header, ...fields.map( ( f ) => f.$element ) );
+
+	if ( this.constructor.static.maxLevel > 0 ) {
+		tabPanel.addSubtabButton = new OO.ui.ButtonWidget( {
+			icon: 'add',
+			label: OO.ui.deferMsg( 'tabberneue-visualeditor-add-subtab' ),
+			classes: [ 've-ui-mwTabberDialog-addSubtab' ]
+		} );
+		tabPanel.addSubtabButton.connect( this, {
+			click: [ 'onAddSubtabClick', tabPanel ]
+		} );
+		tabPanel.panel.$element.append( tabPanel.addSubtabButton.$element );
+	}
 
 	return tabPanel;
 };
@@ -330,91 +329,97 @@ ve.ui.MWTabberBaseDialog.prototype.createTabPanel = function ( label, data ) {
  * Create action buttons for tab panel.
  *
  * @param {Object} tabPanel Tab panel object
+ * @return {OO.ui.ButtonWidget[]}
  */
 ve.ui.MWTabberBaseDialog.prototype.createTabActionButtons = function ( tabPanel ) {
 	const buttonConfig = this.getActionButtonConfig();
+	const makeButton = ( icon, message, handler, flags = [] ) => {
+		const button = new OO.ui.ButtonWidget( {
+			label: OO.ui.deferMsg( message ),
+			invisibleLabel: true,
+			icon,
+			title: OO.ui.deferMsg( message ),
+			framed: false,
+			flags
+		} );
+		button.connect( this, { click: handler } );
+		return button;
+	};
 
-	// Move left button
-	tabPanel.moveLeftButton = new OO.ui.ButtonWidget( {
-		label: OO.ui.deferMsg( buttonConfig.moveLeft ),
-		invisibleLabel: true,
-		icon: 'previous',
-		title: OO.ui.deferMsg( buttonConfig.moveLeft ),
-		framed: false
-	} );
-	tabPanel.moveLeftButton.connect( this, {
-		click: [ 'onMoveLeftClick', tabPanel ]
-	} );
+	// One button for each of the moves of ve.ui.MWTabberTree.getMoves
+	tabPanel.moveButtons = {
+		up: makeButton( 'collapse', 'tabberneue-visualeditor-move-up', [ 'onMoveClick', tabPanel, 'up' ] ),
+		down: makeButton( 'expand', 'tabberneue-visualeditor-move-down', [ 'onMoveClick', tabPanel, 'down' ] )
+	};
+	if ( this.constructor.static.maxLevel > 0 ) {
+		tabPanel.moveButtons.outdent = makeButton(
+			'outdent', 'tabberneue-visualeditor-outdent', [ 'onMoveClick', tabPanel, 'outdent' ]
+		);
+		tabPanel.moveButtons.indent = makeButton(
+			'indent', 'tabberneue-visualeditor-indent', [ 'onMoveClick', tabPanel, 'indent' ]
+		);
+	}
 
-	// Move right button
-	tabPanel.moveRightButton = new OO.ui.ButtonWidget( {
-		label: OO.ui.deferMsg( buttonConfig.moveRight ),
-		invisibleLabel: true,
-		icon: 'next',
-		title: OO.ui.deferMsg( buttonConfig.moveRight ),
-		framed: false
-	} );
-	tabPanel.moveRightButton.connect( this, {
-		click: [ 'onMoveRightClick', tabPanel ]
-	} );
-
-	// Duplicate button
-	tabPanel.duplicateButton = new OO.ui.ButtonWidget( {
-		label: OO.ui.deferMsg( buttonConfig.duplicate ),
-		invisibleLabel: true,
-		icon: 'copy',
-		title: OO.ui.deferMsg( buttonConfig.duplicate ),
-		framed: false
-	} );
-	tabPanel.duplicateButton.connect( this, {
-		click: [ 'onDuplicateClick', tabPanel ]
-	} );
-
-	// Remove button
-	tabPanel.removeButton = new OO.ui.ButtonWidget( {
-		label: OO.ui.deferMsg( buttonConfig.remove ),
-		invisibleLabel: true,
-		icon: 'trash',
-		title: OO.ui.deferMsg( buttonConfig.remove ),
-		framed: false,
-		flags: [ 'destructive' ]
-	} );
-	tabPanel.removeButton.connect( this, {
-		click: [ 'onRemoveTabClick', tabPanel ]
-	} );
+	tabPanel.removeButton = makeButton(
+		'trash', buttonConfig.remove, [ 'onRemoveTabClick', tabPanel ], [ 'destructive' ]
+	);
+	return [
+		...Object.values( tabPanel.moveButtons ),
+		makeButton( 'copy', buttonConfig.duplicate, [ 'onDuplicateClick', tabPanel ] ),
+		tabPanel.removeButton
+	];
 };
 
 /**
- * Handle tab select from navigation.
+ * Handle tab select from the list.
  *
- * @param {OO.ui.TabOptionWidget} item Selected tab option
+ * @param {ve.ui.MWTabberOutlineOptionWidget|null} item Selected item
  */
 ve.ui.MWTabberBaseDialog.prototype.onTabSelect = function ( item ) {
-	if ( !item ) {
-		return;
-	}
-
-	const tabPanel = this.tabPanels.find( ( panel ) => panel.tabOption === item );
-
-	if ( tabPanel ) {
-		this.tabContainer.setItem( tabPanel.panel );
-		this.updateSize();
+	if ( item ) {
+		this.tabContainer.setItem( item.getData().panel );
 	}
 };
 
 /**
- * Handle tab label input change.
+ * Show a tab, and select it in the list.
  *
- * @param {Object} tabPanel The tab panel whose label changed
+ * @param {Object} tabPanel
  */
-ve.ui.MWTabberBaseDialog.prototype.onTabLabelChange = function ( tabPanel ) {
-	const newLabel = tabPanel.labelInput.getValue().trim();
-	const index = this.tabPanels.indexOf( tabPanel );
+ve.ui.MWTabberBaseDialog.prototype.selectTab = function ( tabPanel ) {
+	this.outline.selectItem( tabPanel.tabOption );
+	this.tabContainer.setItem( tabPanel.panel );
+	this.outline.scrollItemIntoView( tabPanel.tabOption );
+};
 
-	if ( index !== -1 ) {
-		const displayLabel = newLabel || this.getDefaultTabLabel( index + 1 );
-		tabPanel.tabOption.setLabel( displayLabel );
+/**
+ * Move the focus to the label of the selected tab, like OO.ui.BookletLayout
+ * does. Not on mobile, where that would open the on-screen keyboard.
+ */
+ve.ui.MWTabberBaseDialog.prototype.focusSelectedTab = function () {
+	const item = this.outline.findSelectedItem();
+
+	if ( item && !OO.ui.isMobile() ) {
+		item.getData().labelInput.focus();
 	}
+};
+
+/**
+ * Get what a tab is called in the list and in messages.
+ *
+ * @param {number} index
+ * @return {string}
+ */
+ve.ui.MWTabberBaseDialog.prototype.getTabName = function ( index ) {
+	return this.tabPanels[ index ].labelInput.getValue().trim() || this.getDefaultTabLabel( index + 1 );
+};
+
+/**
+ * @param {number[]} indexes
+ * @return {string} Names of the tabs, for a message
+ */
+ve.ui.MWTabberBaseDialog.prototype.getTabNames = function ( indexes ) {
+	return indexes.map( ( index ) => this.getTabName( index ) ).join( ', ' );
 };
 
 /**
@@ -435,14 +440,15 @@ ve.ui.MWTabberBaseDialog.prototype.onDefaultTabChange = function ( tabPanel, sel
 
 /**
  * Select the tab that the `default` attribute points to, if there is one. Tabs
- * without a label are not counted, because the parser leaves them out.
+ * without a label are not counted, because the parser leaves them out, and
+ * neither are subtabs.
  *
  * @param {Object} attrs Attributes of the tag
  */
 ve.ui.MWTabberBaseDialog.prototype.loadDefaultTab = function ( attrs ) {
 	const value = ( attrs.default || '' ).trim();
 	const tabPanel = /^\d+$/.test( value ) ?
-		this.tabPanels.filter( ( panel ) => panel.labelInput.getValue().trim() )[ value - 1 ] :
+		this.tabPanels.filter( ( panel ) => !panel.level && panel.labelInput.getValue().trim() )[ value - 1 ] :
 		null;
 
 	this.hadDefaultTab = !!tabPanel;
@@ -459,7 +465,8 @@ ve.ui.MWTabberBaseDialog.prototype.loadDefaultTab = function ( attrs ) {
  * @param {Object} attrs Attributes of the tag, changed in place
  */
 ve.ui.MWTabberBaseDialog.prototype.saveDefaultTab = function ( attrs ) {
-	const index = this.tabPanels.findIndex( ( panel ) => panel.defaultCheckbox.isSelected() );
+	const index = this.tabPanels.filter( ( panel ) => !panel.level )
+		.findIndex( ( panel ) => panel.defaultCheckbox.isSelected() );
 	if ( index !== -1 ) {
 		attrs.default = String( index + 1 );
 	} else if ( this.hadDefaultTab ) {
@@ -468,99 +475,120 @@ ve.ui.MWTabberBaseDialog.prototype.saveDefaultTab = function ( attrs ) {
 };
 
 /**
- * Handle Move Left button click.
+ * Handle a click on one of the buttons that move a tab.
  *
  * @param {Object} tabPanel The tab panel to move
+ * @param {string} direction One of the moves of ve.ui.MWTabberTree.getMoves
  */
-ve.ui.MWTabberBaseDialog.prototype.onMoveLeftClick = function ( tabPanel ) {
+ve.ui.MWTabberBaseDialog.prototype.onMoveClick = function ( tabPanel, direction ) {
 	const index = this.tabPanels.indexOf( tabPanel );
+	const move = ve.ui.MWTabberTree.getMoves(
+		this.tabPanels, index, this.constructor.static.maxLevel
+	)[ direction ];
 
-	if ( index > 0 ) {
-		// Swap using destructuring
-		[ this.tabPanels[ index - 1 ], this.tabPanels[ index ] ] =
-		[ this.tabPanels[ index ], this.tabPanels[ index - 1 ] ];
-
-		this.rebuildNavigation();
-		this.tabSelectWidget.selectItem( tabPanel.tabOption );
-		this.tabContainer.setItem( tabPanel.panel );
-		this.updateTabNumbers();
-		this.updateMoveButtons();
+	if ( move ) {
+		this.moveTab( index, move.to, move.level );
 	}
 };
 
 /**
- * Handle Move Right button click.
+ * Move a tab and its subtabs.
  *
- * @param {Object} tabPanel The tab panel to move
+ * @param {number} from Index of the tab
+ * @param {number} to Index to insert it before
+ * @param {number} level New level of the tab
  */
-ve.ui.MWTabberBaseDialog.prototype.onMoveRightClick = function ( tabPanel ) {
-	const index = this.tabPanels.indexOf( tabPanel );
-
-	if ( index < this.tabPanels.length - 1 ) {
-		// Swap using destructuring
-		[ this.tabPanels[ index ], this.tabPanels[ index + 1 ] ] =
-		[ this.tabPanels[ index + 1 ], this.tabPanels[ index ] ];
-
-		this.rebuildNavigation();
-		this.tabSelectWidget.selectItem( tabPanel.tabOption );
-		this.tabContainer.setItem( tabPanel.panel );
-		this.updateTabNumbers();
-		this.updateMoveButtons();
-	}
+ve.ui.MWTabberBaseDialog.prototype.moveTab = function ( from, to, level ) {
+	const tabPanel = this.tabPanels[ from ];
+	ve.ui.MWTabberTree.move( this.tabPanels, from, to, level );
+	this.rebuildOutline();
+	this.selectTab( tabPanel );
 };
 
 /**
- * Handle Duplicate button click.
+ * Handle Duplicate button click. The copy gets copies of the subtabs too.
  *
  * @param {Object} tabPanel The tab panel to duplicate
  */
 ve.ui.MWTabberBaseDialog.prototype.onDuplicateClick = function ( tabPanel ) {
 	const index = this.tabPanels.indexOf( tabPanel );
-	const label = tabPanel.labelInput.getValue();
-	const newLabel = label ? OO.ui.msg( 'tabberneue-visualeditor-copy-suffix', label ) : '';
-
-	// Get additional data for duplication
-	const data = this.getTabDataForDuplication( tabPanel );
-
-	// Create new tab with copied content
-	const newTabPanel = this.createTabPanel( newLabel, data );
-
-	// Insert after current tab
-	this.tabPanels.splice( index + 1, 0, newTabPanel );
-
-	this.rebuildNavigation();
-	this.tabSelectWidget.selectItem( newTabPanel.tabOption );
-	this.tabContainer.setItem( newTabPanel.panel );
-	this.updateTabNumbers();
-	this.updateMoveButtons();
-	this.updateSize();
-
-	// Focus on the new tab's label input
-	newTabPanel.labelInput.focus();
-};
-
-/**
- * Rebuild navigation widgets in current order
- */
-ve.ui.MWTabberBaseDialog.prototype.rebuildNavigation = function () {
-	const tabOptions = this.tabPanels.map( ( tabPanel ) => tabPanel.tabOption );
-
-	this.tabSelectWidget.clearItems();
-	this.tabContainer.clearItems();
-
-	this.tabSelectWidget.addItems( tabOptions );
-	this.tabPanels.forEach( ( tabPanel ) => {
-		this.tabContainer.addItems( [ tabPanel.panel ] );
+	const end = ve.ui.MWTabberTree.getEnd( this.tabPanels, index );
+	const copies = this.tabPanels.slice( index, end ).map( ( original ) => {
+		const label = original.labelInput.getValue();
+		return this.createTabPanel(
+			label && original === tabPanel ?
+				OO.ui.msg( 'tabberneue-visualeditor-copy-suffix', label ) :
+				label,
+			this.getTabDataForDuplication( original ),
+			original.level
+		);
 	} );
+
+	this.insertTabs( copies, end );
 };
 
 /**
- * Update Move button states based on tab position
+ * Add new tabs to the dialog and go to the first one's label.
+ *
+ * @param {Object[]} tabPanels
+ * @param {number} index
  */
-ve.ui.MWTabberBaseDialog.prototype.updateMoveButtons = function () {
+ve.ui.MWTabberBaseDialog.prototype.insertTabs = function ( tabPanels, index ) {
+	this.tabPanels.splice( index, 0, ...tabPanels );
+	this.addPanels( tabPanels );
+	this.rebuildOutline();
+	this.selectTab( tabPanels[ 0 ] );
+	tabPanels[ 0 ].labelInput.focus();
+};
+
+/**
+ * Add the panels of new tabs. Their order does not matter, because only one is
+ * shown at a time.
+ *
+ * @param {Object[]} tabPanels
+ */
+ve.ui.MWTabberBaseDialog.prototype.addPanels = function ( tabPanels ) {
+	this.tabContainer.addItems( tabPanels.map( ( { panel } ) => panel ) );
+};
+
+/**
+ * Put the tabs in the list in their current order.
+ */
+ve.ui.MWTabberBaseDialog.prototype.rebuildOutline = function () {
+	this.outline.clearItems();
+	this.outline.addItems( this.tabPanels.map( ( tabPanel ) => tabPanel.tabOption ) );
+	this.updateTabs();
+};
+
+/**
+ * Update everything that depends on the label, place and level of the tabs.
+ */
+ve.ui.MWTabberBaseDialog.prototype.updateTabs = function () {
+	const maxLevel = this.constructor.static.maxLevel;
+
 	this.tabPanels.forEach( ( tabPanel, index ) => {
-		tabPanel.moveLeftButton.setDisabled( index === 0 );
-		tabPanel.moveRightButton.setDisabled( index === this.tabPanels.length - 1 );
+		const name = this.getTabName( index );
+		tabPanel.$title.text( name );
+		tabPanel.tabOption.setLabel( name );
+		tabPanel.tabOption.setLevel( tabPanel.level );
+
+		const moves = ve.ui.MWTabberTree.getMoves( this.tabPanels, index, maxLevel );
+		Object.keys( tabPanel.moveButtons ).forEach( ( direction ) => {
+			tabPanel.moveButtons[ direction ].setDisabled( !moves[ direction ] );
+		} );
+		// A tabber needs at least one tab
+		tabPanel.removeButton.setDisabled(
+			ve.ui.MWTabberTree.getEnd( this.tabPanels, index ) - index === this.tabPanels.length
+		);
+		if ( tabPanel.addSubtabButton ) {
+			tabPanel.addSubtabButton.setDisabled( tabPanel.level >= maxLevel );
+		}
+
+		// The markup for subtabs has no place for attributes
+		tabPanel.defaultField.toggle( tabPanel.level === 0 );
+		if ( tabPanel.level > 0 ) {
+			tabPanel.defaultCheckbox.setSelected( false );
+		}
 	} );
 };
 
@@ -568,67 +596,36 @@ ve.ui.MWTabberBaseDialog.prototype.updateMoveButtons = function () {
  * Handle Add Tab button click
  */
 ve.ui.MWTabberBaseDialog.prototype.onAddTabClick = function () {
-	const tabPanel = this.createTabPanel();
-	this.tabPanels.push( tabPanel );
-
-	this.tabSelectWidget.addItems( [ tabPanel.tabOption ] );
-	this.tabContainer.addItems( [ tabPanel.panel ] );
-	this.tabSelectWidget.selectItem( tabPanel.tabOption );
-	this.tabContainer.setItem( tabPanel.panel );
-
-	this.updateMoveButtons();
-	this.updateSize();
-
-	tabPanel.labelInput.focus();
+	this.insertTabs( [ this.createTabPanel() ], this.tabPanels.length );
 };
 
 /**
- * Handle Remove Tab button click.
+ * Handle Add subtab button click.
+ *
+ * @param {Object} tabPanel The tab panel to add a subtab to
+ */
+ve.ui.MWTabberBaseDialog.prototype.onAddSubtabClick = function ( tabPanel ) {
+	this.insertTabs(
+		[ this.createTabPanel( '', undefined, tabPanel.level + 1 ) ],
+		ve.ui.MWTabberTree.getEnd( this.tabPanels, this.tabPanels.indexOf( tabPanel ) )
+	);
+};
+
+/**
+ * Handle Remove Tab button click. Its subtabs are removed too.
  *
  * @param {Object} tabPanel The tab panel to remove
  */
 ve.ui.MWTabberBaseDialog.prototype.onRemoveTabClick = function ( tabPanel ) {
 	const index = this.tabPanels.indexOf( tabPanel );
+	const count = ve.ui.MWTabberTree.getEnd( this.tabPanels, index ) - index;
 
-	if ( index === -1 || this.tabPanels.length === 1 ) {
-		return;
-	}
-
-	this.tabPanels.splice( index, 1 );
-	this.tabSelectWidget.removeItems( [ tabPanel.tabOption ] );
-	this.tabContainer.removeItems( [ tabPanel.panel ] );
-
+	const removed = this.tabPanels.splice( index, count );
+	this.tabContainer.removeItems( removed.map( ( { panel } ) => panel ) );
+	this.rebuildOutline();
 	// Select the previous tab or the first tab
-	const newIndex = Math.max( 0, index - 1 );
-	if ( this.tabPanels[ newIndex ] ) {
-		this.tabSelectWidget.selectItem( this.tabPanels[ newIndex ].tabOption );
-		this.tabContainer.setItem( this.tabPanels[ newIndex ].panel );
-	}
-
-	this.updateTabNumbers();
-	this.updateMoveButtons();
-	this.updateSize();
-};
-
-/**
- * Update tab numbers in headers and navigation.
- */
-ve.ui.MWTabberBaseDialog.prototype.updateTabNumbers = function () {
-	this.tabPanels.forEach( ( tabPanel, index ) => {
-		const tabNumber = index + 1;
-
-		// Update cached title element
-		if ( tabPanel.$title ) {
-			tabPanel.$title.text( this.getDefaultTabLabel( tabNumber ) );
-		}
-
-		tabPanel.tabOption.setData( tabNumber );
-
-		const currentLabel = tabPanel.labelInput.getValue().trim();
-		if ( !currentLabel ) {
-			tabPanel.tabOption.setLabel( this.getDefaultTabLabel( tabNumber ) );
-		}
-	} );
+	this.selectTab( this.tabPanels[ Math.max( 0, index - 1 ) ] );
+	this.focusSelectedTab();
 };
 
 /**
@@ -651,13 +648,6 @@ ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 				attrs = mwData && mwData.attrs || {};
 			}
 
-			// Clear existing tabs
-			this.tabPanels.forEach( ( tabPanel ) => {
-				this.tabSelectWidget.removeItems( [ tabPanel.tabOption ] );
-				this.tabContainer.removeItems( [ tabPanel.panel ] );
-			} );
-			this.tabPanels = [];
-
 			// Parse and create tabs
 			const tabs = this.parseTabsFromWikitext( wikitext );
 
@@ -665,23 +655,11 @@ ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 				tabs.push( this.getEmptyTabData() );
 			}
 
-			tabs.forEach( ( tab ) => {
-				const tabPanel = this.createTabPanelFromData( tab );
-				this.tabPanels.push( tabPanel );
-				this.tabSelectWidget.addItems( [ tabPanel.tabOption ] );
-				this.tabContainer.addItems( [ tabPanel.panel ] );
-			} );
-
+			this.tabPanels = tabs.map( ( tab ) => this.createTabPanelFromData( tab ) );
 			this.loadDefaultTab( attrs );
-
-			// Select the first tab
-			if ( this.tabPanels.length > 0 ) {
-				this.tabSelectWidget.selectItem( this.tabPanels[ 0 ].tabOption );
-				this.tabContainer.setItem( this.tabPanels[ 0 ].panel );
-			}
-
-			this.updateMoveButtons();
-			this.updateSize();
+			this.addPanels( this.tabPanels );
+			this.rebuildOutline();
+			this.selectTab( this.tabPanels[ 0 ] );
 		} );
 };
 
@@ -694,10 +672,9 @@ ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 ve.ui.MWTabberBaseDialog.prototype.getTeardownProcess = function ( data ) {
 	return ve.ui.MWTabberBaseDialog.super.prototype.getTeardownProcess.call( this, data )
 		.first( () => {
-			this.tabPanels.forEach( ( tabPanel ) => {
-				this.tabSelectWidget.removeItems( [ tabPanel.tabOption ] );
-				this.tabContainer.removeItems( [ tabPanel.panel ] );
-			} );
+			this.outline.endDrag();
+			this.outline.clearItems();
+			this.tabContainer.clearItems();
 			this.tabPanels = [];
 		} );
 };

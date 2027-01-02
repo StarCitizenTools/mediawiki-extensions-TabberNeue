@@ -1,0 +1,160 @@
+[
+	{
+		"name": "subtabs after their tab",
+		"wikitext": "\n|-|A=\nabove\n|--|A1=\none\n|---|A1a=deep\n|--|A2=two\n|-|B=bee\n",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "above",
+				"level": 0
+			},
+			{
+				"label": "A1",
+				"content": "one",
+				"level": 1
+			},
+			{
+				"label": "A1a",
+				"content": "deep",
+				"level": 2
+			},
+			{
+				"label": "A2",
+				"content": "two",
+				"level": 1
+			},
+			{
+				"label": "B",
+				"content": "bee",
+				"level": 0
+			}
+		]
+	},
+	{
+		"name": "as many levels as there can be",
+		"wikitext": "|-|L0=x0\n|--|L1=x1\n|---|L2=x2\n|----|L3=x3\n|-----|L4=x4\n|------|L5=x5\n|-------|L6=x6\n|--------|L7=x7\n|---------|L8=x8\n|----------|L9=x9",
+		"tabs": [
+			{
+				"label": "L0",
+				"content": "x0",
+				"level": 0
+			},
+			{
+				"label": "L1",
+				"content": "x1",
+				"level": 1
+			},
+			{
+				"label": "L2",
+				"content": "x2",
+				"level": 2
+			},
+			{
+				"label": "L3",
+				"content": "x3",
+				"level": 3
+			},
+			{
+				"label": "L4",
+				"content": "x4",
+				"level": 4
+			},
+			{
+				"label": "L5",
+				"content": "x5",
+				"level": 5
+			},
+			{
+				"label": "L6",
+				"content": "x6",
+				"level": 6
+			},
+			{
+				"label": "L7",
+				"content": "x7",
+				"level": 7
+			},
+			{
+				"label": "L8",
+				"content": "x8",
+				"level": 8
+			},
+			{
+				"label": "L9",
+				"content": "x9",
+				"level": 9
+			}
+		]
+	},
+	{
+		"name": "a subtab with a pipe at the start of its label",
+		"wikitext": "|-|A=a\n|--| || (or)=b",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "a",
+				"level": 0
+			},
+			{
+				"label": "|| (or)",
+				"content": "b",
+				"level": 1
+			}
+		]
+	},
+	{
+		"name": "a table row",
+		"wikitext": "|-|A=\n{|\n|--||\n| a\n|}",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "{|\n|--||\n| a\n|}",
+				"level": 0
+			}
+		]
+	},
+	{
+		"name": "a Markdown table",
+		"wikitext": "|-|A=\n<pre>\n|a|b|\n|--|:-:|\n</pre>",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "<pre>\n|a|b|\n|--|:-:|\n</pre>",
+				"level": 0
+			}
+		]
+	},
+	{
+		"name": "a marker that is not at the start of a line",
+		"wikitext": "|-|A=\na |--|B=b",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "a |--|B=b",
+				"level": 0
+			}
+		]
+	},
+	{
+		"name": "a marker that skips a level",
+		"wikitext": "|-|A=\n|---|B=b",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "|---|B=b",
+				"level": 0
+			}
+		]
+	},
+	{
+		"name": "a marker with too many dashes",
+		"wikitext": "|-|A=\n|-----------|B=b",
+		"tabs": [
+			{
+				"label": "A",
+				"content": "|-----------|B=b",
+				"level": 0
+			}
+		]
+	}
+]

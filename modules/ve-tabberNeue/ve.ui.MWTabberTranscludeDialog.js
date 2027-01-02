@@ -55,8 +55,6 @@ ve.ui.MWTabberTranscludeDialog.prototype.getLabelPlaceholder = function () {
  */
 ve.ui.MWTabberTranscludeDialog.prototype.getActionButtonConfig = function () {
 	return {
-		moveLeft: 'tabberneue-visualeditor-mwtabbertranscludeinspector-moveleft',
-		moveRight: 'tabberneue-visualeditor-mwtabbertranscludeinspector-moveright',
 		duplicate: 'tabberneue-visualeditor-mwtabbertranscludeinspector-duplicate',
 		remove: 'tabberneue-visualeditor-mwtabbertranscludeinspector-removetab'
 	};
@@ -184,7 +182,7 @@ ve.ui.MWTabberTranscludeDialog.prototype.validateAllTabs = function () {
 			() => {
 				// Invalid
 				tabPanel.labelInput.setValidityFlag( false );
-				invalidLabels.push( index + 1 );
+				invalidLabels.push( index );
 			}
 		);
 		promises.push( labelPromise );
@@ -198,7 +196,7 @@ ve.ui.MWTabberTranscludeDialog.prototype.validateAllTabs = function () {
 			() => {
 				// Invalid
 				tabPanel.pageInput.setValidityFlag( false );
-				invalidPages.push( index + 1 );
+				invalidPages.push( index );
 			}
 		);
 		promises.push( pagePromise );
@@ -224,18 +222,18 @@ ve.ui.MWTabberTranscludeDialog.prototype.getValidationErrorMessage = function ( 
 	if ( result.invalidLabels.length > 0 && result.invalidPages.length > 0 ) {
 		return OO.ui.msg(
 			'tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-both',
-			result.invalidLabels.join( ', ' ),
-			result.invalidPages.join( ', ' )
+			this.getTabNames( result.invalidLabels ),
+			this.getTabNames( result.invalidPages )
 		);
 	} else if ( result.invalidLabels.length > 0 ) {
 		return OO.ui.msg(
 			'tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-label',
-			result.invalidLabels.join( ', ' )
+			this.getTabNames( result.invalidLabels )
 		);
 	} else if ( result.invalidPages.length > 0 ) {
 		return OO.ui.msg(
 			'tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-page',
-			result.invalidPages.join( ', ' )
+			this.getTabNames( result.invalidPages )
 		);
 	}
 
@@ -250,16 +248,15 @@ ve.ui.MWTabberTranscludeDialog.prototype.getValidationErrorMessage = function ( 
 ve.ui.MWTabberTranscludeDialog.prototype.focusFirstInvalidTab = function ( result ) {
 	// Focus first invalid tab and appropriate field
 	const firstInvalidIndex = result.invalidLabels.length > 0 ?
-		result.invalidLabels[ 0 ] - 1 :
-		result.invalidPages[ 0 ] - 1;
+		result.invalidLabels[ 0 ] :
+		result.invalidPages[ 0 ];
 
 	if ( this.tabPanels[ firstInvalidIndex ] ) {
 		const tabPanel = this.tabPanels[ firstInvalidIndex ];
-		this.tabSelectWidget.selectItem( tabPanel.tabOption );
-		this.tabContainer.setItem( tabPanel.panel );
+		this.selectTab( tabPanel );
 
 		// Focus the appropriate field
-		if ( result.invalidLabels.includes( firstInvalidIndex + 1 ) ) {
+		if ( result.invalidLabels.includes( firstInvalidIndex ) ) {
 			tabPanel.labelInput.focus();
 		} else {
 			tabPanel.pageInput.focus();

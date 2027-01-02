@@ -9,6 +9,9 @@ use MediaWiki\Extension\TabberNeue\DataModel\TransclusionLine;
 /**
  * Pure splitting of <tabber> and <tabbertransclude> input syntax.
  * No MediaWiki dependencies — fully unit-testable.
+ *
+ * The VisualEditor dialog finds subtabs by the same rules, in
+ * ve.ui.MWTabberDialog.js and ve.ui.MWTabberTree.js.
  */
 class TabSegmentSplitter {
 

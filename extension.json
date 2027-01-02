@@ -79,6 +79,8 @@
 			"scripts": [
 				"ve-tabberNeue/ve.ce.MWTabberNode.js",
 				"ve-tabberNeue/ve.dm.MWTabberNode.js",
+				"ve-tabberNeue/ve.ui.MWTabberTree.js",
+				"ve-tabberNeue/ve.ui.MWTabberOutlineWidget.js",
 				"ve-tabberNeue/ve.ui.MWTabberBaseDialog.js",
 				"ve-tabberNeue/ve.ui.MWTabberContextItem.js",
 				"ve-tabberNeue/ve.ui.MWTabberDialog.js",
@@ -94,15 +96,15 @@
 			],
 			"dependencies": [
 				"ext.visualEditor.mwcore",
-				"ext.tabberNeue.visualEditor.icons"
+				"ext.tabberNeue.visualEditor.icons",
+				"oojs-ui.styles.icons-editing-list",
+				"oojs-ui.styles.icons-movement"
 			],
 			"messages": [
 				"tabberneue-visualeditor-mwtabberdialog-title",
 				"tabberneue-visualeditor-mwtabberdialog-desc",
 				"tabberneue-visualeditor-mwtabberdialog-addtab",
 				"tabberneue-visualeditor-mwtabberdialog-removetab",
-				"tabberneue-visualeditor-mwtabberdialog-moveleft",
-				"tabberneue-visualeditor-mwtabberdialog-moveright",
 				"tabberneue-visualeditor-mwtabberdialog-duplicate",
 				"tabberneue-visualeditor-mwtabberdialog-tab",
 				"tabberneue-visualeditor-mwtabberdialog-label",
@@ -114,8 +116,6 @@
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-desc",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-addtab",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-removetab",
-				"tabberneue-visualeditor-mwtabbertranscludeinspector-moveleft",
-				"tabberneue-visualeditor-mwtabbertranscludeinspector-moveright",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-duplicate",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-tab",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-label",
@@ -126,7 +126,12 @@
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-page",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-both",
 				"tabberneue-visualeditor-copy-suffix",
-				"tabberneue-visualeditor-default-tab"
+				"tabberneue-visualeditor-default-tab",
+				"tabberneue-visualeditor-add-subtab",
+				"tabberneue-visualeditor-move-up",
+				"tabberneue-visualeditor-move-down",
+				"tabberneue-visualeditor-indent",
+				"tabberneue-visualeditor-outdent"
 			]
 		},
 		"ext.tabberNeue.icons": {
