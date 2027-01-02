@@ -127,3 +127,54 @@
 	font-size: @font-size-large;
 	font-weight: @font-weight-bold;
 }
+
+.ve-ui-mwTabberDialog-help {
+	display: block;
+	margin-top: @spacing-75;
+	color: @color-subtle;
+}
+
+/* Tabs that are edited on the page */
+.ve-ce-mwTabberEditableNode {
+	display: flex;
+	flex-direction: column;
+
+	> .tabber__header {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		order: -1;
+	}
+
+	> .tabber__header > .tabber__tabs > .tabber__tab:focus-visible {
+		outline: 2px solid @border-color-progressive--focus;
+		outline-offset: -2px;
+	}
+
+	&-handle {
+		flex-shrink: 0;
+		align-self: center;
+		margin-inline: @spacing-50;
+		cursor: pointer;
+	}
+}
+
+/* The styles for readers hide all panels but the first by their height */
+.client-js .ve-ce-mwTabberEditableNode > .ve-ce-mwTabberTabNode.tabber__panel {
+	height: auto;
+	overflow: visible;
+}
+
+.client-js .ve-ce-mwTabberEditableNode > .ve-ce-mwTabberTabNode-hidden.tabber__panel {
+	display: none;
+}
+
+.ve-dm-mwTabberEditableNode-preview {
+	padding-inline-start: @spacing-75;
+	margin-block: @spacing-50;
+	border-inline-start: @border-width-base solid @border-color-subtle;
+
+	&-label {
+		font-weight: @font-weight-bold;
+	}
+}

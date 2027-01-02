@@ -43,6 +43,9 @@
 	"tabberneue-visualeditor-move-down": "Tooltip of the button that moves the current tab after the next one in the list of tabs, in the Visual Editor dialogs for Tabber and TabberTransclude.\n{{Identical|Move down}}",
 	"tabberneue-visualeditor-indent": "Tooltip of the button that puts the current tab inside the tab before it, in the Visual Editor dialog for Tabber. See also {{msg-mw|tabberneue-visualeditor-outdent}}.",
 	"tabberneue-visualeditor-outdent": "Tooltip of the button that takes the current tab out of the tab it is inside of, in the Visual Editor dialog for Tabber. See also {{msg-mw|tabberneue-visualeditor-indent}}.",
+	"tabberneue-visualeditor-content-on-page": "Shown below the label of a tab in the dialog for tabs in VisualEditor, in place of a field for the content.",
+	"tabberneue-visualeditor-locked-title": "Title of the box that opens when the content of a tab is selected that VisualEditor cannot edit. The text in it is {{msg-mw|tabberneue-visualeditor-locked}}.",
+	"tabberneue-visualeditor-locked": "Explains why the content of a tab cannot be edited in VisualEditor. \"Here\" means VisualEditor.",
 	"tabberneue-error-tabs-title": "Intro for the error message box for the list of errors.",
 	"tabberneue-error-tabs-duplicate-label": "Error message when duplicate tab label is used."
 }

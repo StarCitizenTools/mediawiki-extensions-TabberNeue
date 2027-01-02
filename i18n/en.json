@@ -45,6 +45,9 @@
     "tabberneue-visualeditor-move-down": "Move down",
     "tabberneue-visualeditor-indent": "Make subtab",
     "tabberneue-visualeditor-outdent": "Move out one level",
+    "tabberneue-visualeditor-content-on-page": "The content of this tab is edited on the page.",
+    "tabberneue-visualeditor-locked-title": "Content of this tab",
+    "tabberneue-visualeditor-locked": "This content can only be edited as wikitext, because some of it would be lost or repeated here.",
     "tabberneue-error-tabs-title": "The following errors occurred while processing tabs:",
     "tabberneue-error-tabs-duplicate-label": "The tab label '$1' is already in use."
 }
