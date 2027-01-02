@@ -12,8 +12,8 @@ use MediaWiki\Parser\PPFrame;
  * a TabModel from raw input strings. Returns null when the label is
  * empty (after parse), signaling to callers to skip the tab.
  *
- * Used by TabberWikitextProcessor (for <tabber>) and LuaLibrary
- * (for mw.ext.tabber.render). TabberTranscludeWikitextProcessor does
+ * Used by TabberHandler (for <tabber>) and LuaLibrary
+ * (for mw.ext.tabber.render). TabberTranscludeHandler does
  * NOT use this — its content is produced via title resolution, not
  * direct content parsing.
  */

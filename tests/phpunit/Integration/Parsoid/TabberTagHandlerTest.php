@@ -13,6 +13,7 @@ use MediaWiki\Parser\ParserOutputLinkTypes;
  * @group TabberNeue
  * @group Database
  * @covers \MediaWiki\Extension\TabberNeue\Parsoid\TabberTagHandler
+ * @covers \MediaWiki\Extension\TabberNeue\Parsoid\EditableTabberBuilder
  * @covers \MediaWiki\Extension\TabberNeue\Parsoid\TabberDomBuilder
  */
 class TabberTagHandlerTest extends PageParsingTestCase {

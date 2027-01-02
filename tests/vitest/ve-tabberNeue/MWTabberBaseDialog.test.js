@@ -28,7 +28,7 @@ describe( 've.ui.MWTabberBaseDialog default tab', () => {
 		dialog.tabPanels = labels.map( ( label ) => {
 			let selected = false;
 			const tabPanel = {
-				labelInput: { getValue: () => label },
+				inputs: { label: { getValue: () => label } },
 				defaultCheckbox: {
 					isSelected: () => selected,
 					setSelected: ( value ) => {

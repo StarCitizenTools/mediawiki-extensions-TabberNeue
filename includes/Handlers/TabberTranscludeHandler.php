@@ -15,8 +15,7 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\TabberNeue\Handlers;
 
 use MediaWiki\Extension\TabberNeue\DataModel\TabModel;
-use MediaWiki\Extension\TabberNeue\DataModel\TransclusionTab;
-use MediaWiki\Extension\TabberNeue\Parsing\TabberTranscludeWikitextProcessor;
+use MediaWiki\Extension\TabberNeue\DataModel\TransclusionTitleResult;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
 use MediaWiki\Extension\TabberNeue\Service\TabberRenderer;
 use MediaWiki\Extension\TabberNeue\Service\TabIdRegistry;
@@ -49,27 +48,23 @@ class TabberTranscludeHandler {
 		if ( $input === null ) {
 			return '';
 		}
-		return $this->render( $input, $args, $parser, $frame );
-	}
 
-	/**
-	 * Renders the necessary HTML for a <tabbertransclude> tag.
-	 */
-	public function render( string $input, array $args, Parser $parser, PPFrame $frame ): string {
-		$processor = new TabberTranscludeWikitextProcessor(
-			$parser,
-			$this->splitter,
-			$this->tabParser,
-			$this->tabIdRegistry,
-			$this->titleResolver
-		);
-		$transclusionTabs = $processor->process( $input );
+		// Every tab gets its ID before any content is made, because the content can
+		// hold tabbers, which take IDs too.
+		$tabs = [];
+		foreach ( $this->splitter->splitTransclude( $input ) as $line ) {
+			$label = $this->tabParser->parseLabel( $line->rawLabel, $parser );
+			if ( $label !== '' ) {
+				$id = $this->tabIdRegistry->generateUniqueId( $label, $parser->getOutput() );
+				$tabs[] = [ $id, $label, $this->titleResolver->resolve( $line->pageName ) ];
+			}
+		}
 
-		$defaultTab = TabberRenderer::resolveDefaultTab( $args, count( $transclusionTabs ) );
+		$defaultTab = TabberRenderer::resolveDefaultTab( $args, count( $tabs ) );
 		$tabModels = [];
-		foreach ( $transclusionTabs as $i => $transclusionTab ) {
-			$content = $this->buildTabContent( $transclusionTab, $parser, $frame, $i === $defaultTab );
-			$tabModels[] = new TabModel( $transclusionTab->id, $transclusionTab->label, $content );
+		foreach ( $tabs as $i => [ $id, $label, $titleResult ] ) {
+			$content = $this->buildTabContent( $titleResult, $parser, $frame, $i === $defaultTab );
+			$tabModels[] = new TabModel( $id, $label, $content );
 		}
 
 		return $this->renderer->render(
@@ -81,15 +76,15 @@ class TabberTranscludeHandler {
 	 * Build individual tab content HTML string.
 	 */
 	private function buildTabContent(
-		TransclusionTab $transclusionTab,
+		TransclusionTitleResult $titleResult,
 		Parser $parser,
 		PPFrame $frame,
 		bool $isDefaultTab
 	): string {
-		if ( !$transclusionTab->titleResult->isSuccess() ) {
-			return $transclusionTab->titleResult->getErrorBoxOrThrow();
+		if ( !$titleResult->isSuccess() ) {
+			return $titleResult->getErrorBoxOrThrow();
 		}
-		$title = $transclusionTab->titleResult->getTitleOrThrow();
+		$title = $titleResult->getTitleOrThrow();
 
 		$content = $isDefaultTab
 			? $this->eagerRenderer->render( $title, $parser, $frame )

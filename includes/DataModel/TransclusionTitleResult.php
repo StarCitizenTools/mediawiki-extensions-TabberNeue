@@ -29,14 +29,6 @@ class TransclusionTitleResult {
 		return $this->title !== null;
 	}
 
-	public function getTitle(): ?Title {
-		return $this->title;
-	}
-
-	public function getErrorBox(): ?string {
-		return $this->errorBox;
-	}
-
 	/**
 	 * Returns the Title for a successful result.
 	 * Use only after confirming isSuccess() === true.

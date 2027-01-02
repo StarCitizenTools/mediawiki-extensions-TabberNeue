@@ -28,7 +28,7 @@ class TabberDom {
 	public const SUBTABS_ATTRIBUTE = 'data-mw-tabber-subtabs';
 
 	/**
-	 * On panels that editors must leave alone, see TabberDomBuilder::prepareForEditing()
+	 * On panels that editors must leave alone, see EditableTabberBuilder::prepareForEditing()
 	 */
 	public const LOCKED_ATTRIBUTE = 'data-mw-tabber-locked';
 

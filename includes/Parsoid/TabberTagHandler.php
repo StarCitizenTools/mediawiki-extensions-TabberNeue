@@ -32,7 +32,11 @@ class TabberTagHandler extends ExtensionTagHandler {
 		$args = $extApi->extArgsToArray( $extArgs );
 		$offset = $this->getPageOffset( $extApi, $src );
 		if ( $offset !== null ) {
-			return $this->builder->buildEditable( $extApi, $src, $offset, $args );
+			$segments = TabSourceMap::split( $src );
+			if ( !TabSourceMap::hasMarkupAroundSubtabs( $src, $segments ) ) {
+				return ( new EditableTabberBuilder( $this->builder ) )
+					->build( $extApi, $src, $segments, $offset, $args );
+			}
 		}
 
 		$tabs = [];
@@ -55,10 +59,7 @@ class TabberTagHandler extends ExtensionTagHandler {
 			return null;
 		}
 		$page = $extApi->getPageConfig()->getPageMainContent();
-		if ( substr( $page, $range->innerStart(), $range->innerLength() ) !== $src ) {
-			return null;
-		}
-		return TabSourceMap::hasMarkupAroundSubtabs( $src, TabSourceMap::split( $src ) ) ? null : $range->innerStart();
+		return substr( $page, $range->innerStart(), $range->innerLength() ) === $src ? $range->innerStart() : null;
 	}
 
 	/** @inheritDoc */

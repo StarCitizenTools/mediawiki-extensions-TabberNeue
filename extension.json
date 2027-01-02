@@ -81,6 +81,7 @@
 				"ve-tabberNeue/ve.dm.MWTabberTabNode.js",
 				"ve-tabberNeue/ve.ce.MWTabberEditableNode.js",
 				"ve-tabberNeue/ve.ce.MWTabberTabNode.js",
+				"ve-tabberNeue/ve.ce.MWTabberBaseNode.js",
 				"ve-tabberNeue/ve.ce.MWTabberNode.js",
 				"ve-tabberNeue/ve.dm.MWTabberNode.js",
 				"ve-tabberNeue/ve.ui.MWTabberTree.js",
