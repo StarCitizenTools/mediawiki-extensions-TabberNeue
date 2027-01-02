@@ -11,7 +11,7 @@ use MediaWiki\Extension\TabberNeue\DataModel\TransclusionLine;
  * No MediaWiki dependencies — fully unit-testable.
  *
  * The VisualEditor dialog finds subtabs by the same rules, in
- * ve.ui.MWTabberDialog.js and ve.ui.MWTabberTree.js.
+ * ve.ui.MWTabberDialog.js and ve.ui.MWTabberTree.js. So does TabSourceMap.
  */
 class TabSegmentSplitter {
 
@@ -19,14 +19,14 @@ class TabSegmentSplitter {
 	 * A pipe after the marker, with or without dashes before it, means a table
 	 * row: `|--||` in wikitext, or `|--|--|` and `|--|:-:|` in Markdown.
 	 */
-	private const NOT_TABLE_ROW = '(?!:?-*:?\|)';
+	public const NOT_TABLE_ROW = '(?!:?-*:?\|)';
 
 	/**
 	 * Most dashes a marker can have, which limits how deep tabbers can nest.
 	 * Each level holds a copy of the text below it, so hundreds of levels would
 	 * use up the memory.
 	 */
-	private const MAX_DASHES = 10;
+	public const MAX_DASHES = 10;
 
 	/**
 	 * Splits <tabber> input into segments. Format:

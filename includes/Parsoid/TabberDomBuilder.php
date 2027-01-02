@@ -7,6 +7,8 @@ use Closure;
 use MediaWiki\Extension\TabberNeue\Config\TabberOptions;
 use MediaWiki\Extension\TabberNeue\DataModel\TabId;
 use MediaWiki\Extension\TabberNeue\DataModel\TabModel;
+use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
+use MediaWiki\Extension\TabberNeue\Parsing\TabSourceMap;
 use MediaWiki\Extension\TabberNeue\Service\TabberRenderer;
 use MediaWiki\Extension\TabberNeue\Service\TabIdRegistry;
 use MediaWiki\Extension\TabberNeue\Service\TabParser;
@@ -14,10 +16,14 @@ use MediaWiki\Parser\ParserOutputFlags;
 use WeakMap;
 use Wikimedia\Parsoid\Core\ContentMetadataCollectorStringSets;
 use Wikimedia\Parsoid\Core\DOMCompat;
+use Wikimedia\Parsoid\Core\DomSourceRange;
+use Wikimedia\Parsoid\Core\SourceRange;
 use Wikimedia\Parsoid\DOM\Document;
 use Wikimedia\Parsoid\DOM\DocumentFragment;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\DOM\Text;
+use Wikimedia\Parsoid\Ext\DOMDataUtils;
+use Wikimedia\Parsoid\Ext\DOMUtils;
 use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
 use Wikimedia\Parsoid\Fragments\PFragment;
 
@@ -118,7 +124,10 @@ class TabberDomBuilder {
 		$panelElements = [ ...DOMCompat::querySelectorAll( $wrapper, '.tabber__panel' ) ];
 		foreach ( $labels as $i => $label ) {
 			$tabElements[$i]->appendChild( $label );
-			$panelElements[$i]->appendChild( $contents[$i] );
+			// PHP warns about an empty fragment.
+			if ( $contents[$i]->hasChildNodes() ) {
+				$panelElements[$i]->appendChild( $contents[$i] );
+			}
 		}
 
 		$metadata = $extApi->getMetadata();
@@ -134,6 +143,124 @@ class TabberDomBuilder {
 		$metadata->setOutputFlag( ParserOutputFlags::PREVENT_SELECTIVE_UPDATE->value );
 
 		return $tabber;
+	}
+
+	/**
+	 * Builds a tabber whose tabs can be edited in the HTML. Its content knows its
+	 * place in the page's wikitext, so that Parsoid can copy what was not edited.
+	 *
+	 * @param ParsoidExtensionAPI $extApi
+	 * @param string $source What is between the tags
+	 * @param int $offset Where that starts on the page
+	 * @param array<string,string> $args The tabber's attributes
+	 */
+	public function buildEditable(
+		ParsoidExtensionAPI $extApi, string $source, int $offset, array $args
+	): DocumentFragment {
+		$segments = TabSourceMap::split( $source );
+		$fragment = $this->buildFromSegments( $extApi, $source, $segments, $offset, $args );
+		$tabber = DOMCompat::getFirstElementChild( $fragment );
+		// A tab that is not shown would be lost when the tabber is written back.
+		if ( $tabber && TabberDom::hasAllTabs( $tabber, $segments ) ) {
+			$tabber->setAttribute( TabberDom::EDITABLE_ATTRIBUTE, '' );
+		}
+		return $fragment;
+	}
+
+	/**
+	 * @param ParsoidExtensionAPI $extApi
+	 * @param string $source
+	 * @param TabSourceSegment[] $segments
+	 * @param int $offset
+	 * @param array<string,string> $args
+	 */
+	private function buildFromSegments(
+		ParsoidExtensionAPI $extApi, string $source, array $segments, int $offset, array $args
+	): DocumentFragment {
+		$tabs = [];
+		// The content is only made for tabs that are shown.
+		$shown = [];
+		$locked = [];
+		foreach ( $segments as $segment ) {
+			if ( $segment->label === null ) {
+				continue;
+			}
+			$tabs[] = [
+				'label' => $segment->label,
+				'content' => function () use ( $extApi, $source, $segment, $offset, &$shown, &$locked ) {
+					$content = $extApi->wikitextToDOM(
+						substr( $source, $segment->contentStart, $segment->contentEnd - $segment->contentStart ),
+						[
+							'srcOffsets' => new SourceRange(
+								$segment->contentStart + $offset, $segment->contentEnd + $offset
+							),
+							'parseOpts' => [ 'extTag' => 'tabber' ],
+						],
+						true
+					);
+					$shown[] = $segment;
+					$locked[] = !self::prepareForEditing( $content );
+					if ( $segment->subtabs !== [] ) {
+						$subtabs = $this->buildFromSegments( $extApi, $source, $segment->subtabs, $offset, [] );
+						DOMCompat::getFirstElementChild( $subtabs )
+							?->setAttribute( TabberDom::SUBTABS_ATTRIBUTE, '' );
+						$content->appendChild( $subtabs );
+					}
+					return $content;
+				},
+			];
+		}
+
+		$fragment = $this->build( $extApi, $tabs, $args );
+		$tabber = DOMCompat::getFirstElementChild( $fragment );
+		foreach ( $tabber ? TabberDom::getPanels( $tabber ) : [] as $i => $panel ) {
+			DOMDataUtils::getDataParsoid( $panel )->dsr = new DomSourceRange(
+				$shown[$i]->contentStart + $offset, $shown[$i]->contentEnd + $offset, 0, 0
+			);
+			if ( $locked[$i] ) {
+				$panel->setAttribute( TabberDom::LOCKED_ATTRIBUTE, '' );
+			}
+		}
+		return $fragment;
+	}
+
+	/**
+	 * HTML moves text that is in a table but not in a cell to before the table.
+	 *
+	 * If a template made that text, its source range is the whole table. Parsoid's
+	 * cleanup would empty the range, because it does not look for templates inside
+	 * extension tags, and the table would be lost when the tab is edited.
+	 *
+	 * @return bool Whether the content can be edited. If such text is not from a
+	 *  template, Parsoid would write it twice: before the table, and as a part of
+	 *  the table. It does so outside of tabbers too.
+	 */
+	private static function prepareForEditing( DocumentFragment $content ): bool {
+		$isEditable = true;
+		$templates = [];
+		foreach ( DOMCompat::querySelectorAll( $content, '*' ) as $element ) {
+			$about = DOMCompat::getAttribute( $element, 'about' ) ?? '';
+			$isTemplate = DOMUtils::hasTypeOf( $element, 'mw:Transclusion' );
+			if ( $isTemplate ) {
+				$templates[$about] = true;
+			}
+			$dataParsoid = DOMDataUtils::getDataParsoid( $element );
+			if ( !empty( $dataParsoid->fostered ) ) {
+				if ( $isTemplate ) {
+					unset( $dataParsoid->fostered );
+				} elseif ( !isset( $templates[$about] ) ) {
+					$isEditable = false;
+				}
+			}
+		}
+		return $isEditable;
+	}
+
+	/**
+	 * Whether labels can have markup, and so have to be written as wikitext.
+	 */
+	public function areLabelsWikitext(): bool {
+		return $this->options->parseTabName;
 	}
 
 	private function generateUniqueId( Document $doc, DocumentFragment $label ): TabId {
