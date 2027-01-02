@@ -144,7 +144,8 @@
 				"tabberneue-visualeditor-outdent",
 				"tabberneue-visualeditor-content-on-page",
 				"tabberneue-visualeditor-locked-title",
-				"tabberneue-visualeditor-locked"
+				"tabberneue-visualeditor-locked",
+				"tabberneue-visualeditor-wikitext-in-tab"
 			]
 		},
 		"ext.tabberNeue.icons": {

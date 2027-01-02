@@ -9,26 +9,31 @@ describe( 've.dm.MWTabberEditableNode', () => {
 	const tab = ( label, content, attributes = {} ) => [
 		open( 'mwTabberTab', { label, ...attributes } ), ...content, close( 'mwTabberTab' )
 	];
-	const subtabs = ( ...tabs ) => [ open( 'mwTabberSubtabs' ), ...tabs.flat(), close( 'mwTabberSubtabs' ) ];
+	const subtabs = ( ...tabs ) => [ open( 'mwTabberSubtabs', { mw: { name: 'tabber', attrs: {}, body: {} } } ), ...tabs.flat(), close( 'mwTabberSubtabs' ) ];
 	const tabber = ( mw, ...tabs ) => [
 		open( 'mwTabberEditable', { mw } ), ...tabs.flat(), close( 'mwTabberEditable' )
 	];
 	const locked = [ open( 'mwTabberLocked' ), close( 'mwTabberLocked' ) ];
 
 	// Does what VisualEditor's converter does for the nodes in these tests
-	function createConverter( isForPreview = false ) {
+	function createConverter( isForPreview = false, isFromClipboard = false ) {
 		const converter = {
 			isForPreview: () => isForPreview,
-			getStore: () => ( { value: () => undefined } ),
+			isFromClipboard: () => isFromClipboard,
+			getDataFromDomClean: ( panel, wrapper ) => [ wrapper, close( 'mwTabberTab' ) ],
+			getStore: () => ( { value: () => [], hash: () => 'h' } ),
 			getDomSubtreeFromData( data, parent ) {
 				const subtabsStart = data.findIndex( ( { type } ) => type === 'mwTabberSubtabs' );
 				const own = subtabsStart < 0 ? data : data.slice( 0, subtabsStart );
-				parent.append( own.filter( ( item ) => typeof item === 'string' ).join( '' ) );
+				parent.append( ...own.filter( ( item ) => typeof item === 'string' ) );
+				parent.normalize();
 				if ( subtabsStart >= 0 ) {
 					parent.append( ...ve.dm.MWTabberSubtabsNode.static.toDomElements(
 						data.slice( subtabsStart ), document, converter
 					) );
 				}
+				data.filter( ( { type } ) => type === 'mwTabber' )
+					.forEach( () => parent.append( document.createElement( 'hr' ) ) );
 			}
 		};
 		return converter;
@@ -51,6 +56,9 @@ describe( 've.dm.MWTabberEditableNode', () => {
 		} );
 		vi.stubGlobal( 've', {
 			copy: ( value ) => JSON.parse( JSON.stringify( value ) ),
+			msg: ( key, number ) => `Tab ${ number }`,
+			safeDecodeURIComponent: decodeURIComponent,
+			getNodeHtml: ( node ) => node.textContent,
 			dm: {
 				BranchNode: Base,
 				FocusableNode: Base,
@@ -116,9 +124,7 @@ describe( 've.dm.MWTabberEditableNode', () => {
 		element.innerHTML = '<div class="tabber__header"><nav class="tabber__tabs">' +
 			'<a class="tabber__tab"> A </a></nav></div><div class="tabber__section">' +
 			'<div class="tabber__panel" id="a"></div><div class="tabber__panel"></div></div>';
-		const data = Tabber.static.toDataElement( [ element ], {
-			getDataFromDomClean: ( panel, wrapper ) => [ wrapper, close( 'mwTabberTab' ) ]
-		} );
+		const data = Tabber.static.toDataElement( [ element ], createConverter() );
 		expect( data.filter( ( { type } ) => type === 'mwTabberTab' ).map( ( { attributes } ) => attributes ) )
 			.toEqual( [ { label: 'A', labelHtml: null, id: 'a', isLocked: false, isDefault: false } ] );
 	} );
@@ -141,6 +147,48 @@ describe( 've.dm.MWTabberEditableNode', () => {
 			.querySelector( '.tabber__panel' );
 		expect( panel.id ).toBe( id );
 		expect( panel.hasAttribute( 'data-mw-tabber-locked' ) ).toBe( isLocked );
+	} );
+
+	it( 'takes a pasted tabber as it is shown, without what belongs to another page', () => {
+		const element = document.createElement( 'div' );
+		element.setAttribute( 'data-mw', '{"name":"tabber","attrs":{"class":"c"},"body":{"extsrc":"old"}}' );
+		element.innerHTML = '<div class="tabber__header"><nav class="tabber__tabs">' +
+			'<a class="tabber__tab">A</a></nav></div><div class="tabber__section">' +
+			'<div class="tabber__panel" id="a" data-mw-tabber-locked=""></div></div>';
+		const read = ( isFromClipboard ) => Tabber.static.toDataElement(
+			[ element ], createConverter( false, isFromClipboard )
+		);
+
+		const [ copy, copiedTab ] = read( true );
+		expect( copy.attributes.mw ).toEqual( { name: 'tabber', attrs: { class: 'c' }, body: {} } );
+		expect( copiedTab.attributes ).toMatchObject( { id: null, isLocked: false } );
+
+		const [ original, originalTab ] = read( false );
+		expect( original.attributes.mw.body ).toEqual( { extsrc: 'old' } );
+		expect( originalTab.attributes ).toMatchObject( { id: 'a', isLocked: true } );
+	} );
+
+	it.each( [
+		[ 'text', '<i>A</i> b', 'A b' ],
+		[ 'alternative text', '<img alt="Star" resource="./File:X.png">', 'Star' ],
+		[ 'file name', '<img resource="./File:Star_%C3%A9.png">', 'Star é.png' ],
+		[ 'number', '<span></span>', 'Tab 1' ]
+	] )( 'shows the %s of a label', ( name, html, label ) => {
+		const element = document.createElement( 'div' );
+		element.innerHTML = '<div class="tabber__header"><nav class="tabber__tabs">' +
+			`<a class="tabber__tab">${ html }</a></nav></div>` +
+			'<div class="tabber__section"><div class="tabber__panel"></div></div>';
+		const { attributes } = Tabber.static.toDataElement( [ element ], createConverter() )[ 1 ];
+		expect( attributes ).toMatchObject( { label, labelHtml: html } );
+	} );
+
+	it( 'writes a tabber that is only wikitext after the one that it was pasted into', () => {
+		const wikitextTabber = [ open( 'mwTabber' ), close( 'mwTabber' ) ];
+		const data = tabber( {}, tab( 'A', [ ...text( 'a' ), ...subtabs( tab( 'S', wikitextTabber ) ) ] ) );
+		const [ element, ...following ] = Tabber.static
+			.toDomElements( data, document, createConverter() );
+		expect( element.querySelectorAll( 'hr' ) ).toHaveLength( 0 );
+		expect( following.map( ( { tagName } ) => tagName ) ).toEqual( [ 'HR' ] );
 	} );
 
 	it( 'writes labels as text, except for the HTML that came from the server', () => {

@@ -38,7 +38,7 @@ ve.ui.toolFactory.register( ve.ui.MWTabberDialogTool );
 
 /**
  * Opens the dialog for the selected tabber: the one with wikitext if its tabs
- * are not edited on the page.
+ * are not edited on the page, or if the page is edited as wikitext.
  *
  * @class
  * @extends ve.ui.Command
@@ -57,7 +57,8 @@ OO.inheritClass( ve.ui.MWTabberCommand, ve.ui.Command );
  * @inheritdoc
  */
 ve.ui.MWTabberCommand.prototype.execute = function ( surface, args, source ) {
-	const isWikitext = surface.getModel().getFragment().getSelectedNode() instanceof ve.dm.MWTabberNode;
+	const isWikitext = surface.getMode() === 'source' ||
+		surface.getModel().getFragment().getSelectedNode() instanceof ve.dm.MWTabberNode;
 	return ve.ui.MWTabberCommand.super.prototype.execute.call(
 		this, surface, isWikitext ? [ 'mwTabber' ] : args, source
 	);

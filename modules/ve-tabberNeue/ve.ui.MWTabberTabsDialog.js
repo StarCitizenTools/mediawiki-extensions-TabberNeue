@@ -28,28 +28,6 @@ ve.ui.MWTabberTabsDialog.static.modelClasses = [ ve.dm.MWTabberEditableNode ];
 /* Methods */
 
 /**
- * The tabber that the selection is in counts too, because a tabber cannot be
- * inserted into another one.
- *
- * @inheritdoc
- */
-ve.ui.MWTabberTabsDialog.prototype.getSelectedNode = function () {
-	const selected = ve.ui.MWTabberTabsDialog.super.prototype.getSelectedNode.call( this );
-	const tabber = selected || ve.ui.MWTabberTabsDialog.static.findTabber( this.getFragment() );
-	return tabber && tabber.getMainTabber();
-};
-
-/**
- * @param {ve.dm.SurfaceFragment} fragment
- * @return {ve.dm.MWTabberEditableNode|null} The innermost tabber around a fragment
- */
-ve.ui.MWTabberTabsDialog.static.findTabber = function ( fragment ) {
-	const range = fragment.getSelection().getCoveringRange();
-	return range && fragment.getDocument().getBranchNodeFromOffset( range.start )
-		.findParent( ve.dm.MWTabberEditableNode );
-};
-
-/**
  * @inheritdoc
  */
 ve.ui.MWTabberTabsDialog.prototype.createTabFields = function ( tabPanel, tab ) {
@@ -60,6 +38,18 @@ ve.ui.MWTabberTabsDialog.prototype.createTabFields = function ( tabPanel, tab ) 
 		label: OO.ui.deferMsg( 'tabberneue-visualeditor-content-on-page' ),
 		classes: [ 've-ui-mwTabberDialog-help' ]
 	} ) ];
+};
+
+/**
+ * A label that is on the page stays as it is there unless it is changed. So it can
+ * have what cannot be typed, like an image, or an entity for "=".
+ *
+ * @inheritdoc
+ */
+ve.ui.MWTabberTabsDialog.prototype.isValidLabel = function ( value, tabPanel ) {
+	const { label, id } = tabPanel.tab.element.attributes;
+	return !!id && value.trim() === label ||
+		ve.ui.MWTabberTabsDialog.super.prototype.isValidLabel.call( this, value, tabPanel );
 };
 
 /**
@@ -129,10 +119,12 @@ ve.ui.MWTabberTabsDialog.prototype.saveTabs = function () {
 	if ( this.selectedNode ) {
 		const range = this.selectedNode.getOuterRange();
 		const data = doc.getData( range );
-		// Subtabs that were pasted outside of a tab are a tabber now
-		const element = this.selectedNode.getType() === name ?
-			ve.copy( data[ 0 ] ) :
-			{ type: name, attributes: { mw: this.getNewNodeData() } };
+		const element = ve.copy( data[ 0 ] );
+		if ( element.type !== name ) {
+			// Subtabs that were pasted outside of a tab are a tabber now
+			element.type = name;
+			delete element.originalDomElementsHash;
+		}
 		element.attributes.mw.attrs = element.attributes.mw.attrs || {};
 		this.saveDefaultTab( element.attributes.mw.attrs );
 		const newData = [
@@ -197,7 +189,7 @@ ve.ui.MWTabberTabsDialog.prototype.selectTabContent = function ( start, index ) 
  * @inheritdoc
  */
 ve.ui.MWTabberTabsDialog.prototype.getNewNodeData = function () {
-	return { name: 'tabber', attrs: {}, body: {} };
+	return ve.dm.MWTabberEditableNode.static.getNewMw();
 };
 
 /* Registration */

@@ -41,8 +41,6 @@ ve.dm.MWTabberEditableNode.static.childNodeTypes = [ 'mwTabberTab' ];
 // The HTML has the label and the content of a tab in different places
 ve.dm.MWTabberEditableNode.static.handlesOwnChildren = true;
 
-ve.dm.MWTabberEditableNode.static.isDiffedAsList = true;
-
 // Would also give a tab the ID of the one that was in its place before
 ve.dm.MWTabberEditableNode.static.preserveHtmlAttributes = false;
 
@@ -56,6 +54,12 @@ ve.dm.MWTabberEditableNode.static.toDataElement = function ( domElements, conver
 	const labels = tabber.querySelectorAll( ':scope > .tabber__header > .tabber__tabs > .tabber__tab' );
 	const panels = tabber.querySelectorAll( ':scope > .tabber__section > .tabber__panel' );
 	const data = [ { type: this.name, attributes: this.getAttributesFromDom( tabber ) } ];
+	// The source and the IDs of a pasted tabber are those of the page it is from,
+	// and may be older than its tabs. Without them, the server takes what is shown.
+	const isPasted = converter.isFromClipboard();
+	if ( isPasted ) {
+		data[ 0 ].attributes.mw.body = {};
+	}
 
 	panels.forEach( ( panel, index ) => {
 		const label = labels[ index ];
@@ -66,11 +70,12 @@ ve.dm.MWTabberEditableNode.static.toDataElement = function ( domElements, conver
 		const tab = {
 			type: 'mwTabberTab',
 			attributes: {
-				label: label.textContent.trim(),
+				label: this.getLabelText( label ) ||
+					ve.msg( 'tabberneue-visualeditor-mwtabberdialog-tab', index + 1 ),
 				// See $wgTabberNeueParseTabName. Kept until the label is changed.
 				labelHtml: label.firstElementChild ? label.innerHTML : null,
-				id: panel.id || null,
-				isLocked: panel.hasAttribute( 'data-mw-tabber-locked' ),
+				id: !isPasted && panel.id || null,
+				isLocked: !isPasted && panel.hasAttribute( 'data-mw-tabber-locked' ),
 				isDefault: panel.classList.contains( 'tabber__panel--default' )
 			}
 		};
@@ -101,6 +106,14 @@ ve.dm.MWTabberEditableNode.static.toDomElements = function ( data, doc, converte
 		return [ this.toPreview( data, doc, converter ) ];
 	}
 
+	// The server refuses tabbers in tabs. These cannot become subtabs, so they
+	// follow the tabber. See also ve.ce.MWTabberNode.
+	const { rest, cut } = this.cutNodes( data, [ 'mwTabber' ] );
+	const following = doc.createElement( 'div' );
+	if ( cut.length ) {
+		converter.getDomSubtreeFromData( [].concat( ...cut ), following );
+	}
+
 	const append = ( parent, tag, className ) => {
 		const element = doc.createElement( tag );
 		element.className = className;
@@ -109,16 +122,11 @@ ve.dm.MWTabberEditableNode.static.toDomElements = function ( data, doc, converte
 	};
 	const tabber = doc.createElement( 'div' );
 	tabber.className = 'tabber';
-	this.setAttributesInDom( tabber, data[ 0 ] );
-	ve.dm.Converter.static.renderHtmlAttributeList(
-		converter.getStore().value( data[ 0 ].originalDomElementsHash ) || [],
-		[ tabber ],
-		( attribute ) => attribute !== 'data-mw-tabber-subtabs'
-	);
+	this.setAttributesInDom( tabber, data[ 0 ], converter );
 	const labels = append( append( tabber, 'header', 'tabber__header' ), 'nav', 'tabber__tabs' );
 	const panels = append( tabber, 'div', 'tabber__section' );
 
-	this.getChildren( data ).forEach( ( tab ) => {
+	this.getChildren( rest ).forEach( ( tab ) => {
 		const { label, labelHtml, id, isLocked } = tab[ 0 ].attributes;
 		const { content, subtabs, tabs } = this.splitTab( tab );
 		const hasLockedContent = content.length === 2 && content[ 0 ].type === 'mwTabberLocked';
@@ -147,7 +155,7 @@ ve.dm.MWTabberEditableNode.static.toDomElements = function ( data, doc, converte
 		}
 	} );
 
-	return [ tabber ];
+	return [ tabber, ...following.childNodes ];
 };
 
 /**
@@ -191,12 +199,34 @@ ve.dm.MWTabberEditableNode.static.getAttributesFromDom = function ( tabber ) {
 };
 
 /**
+ * @return {Object} The `mw` attribute of a tabber that is not on the page yet
+ */
+ve.dm.MWTabberEditableNode.static.getNewMw = () => ( { name: 'tabber', attrs: {}, body: {} } );
+
+/**
+ * @protected
+ * @param {HTMLElement} label
+ * @return {string} What to show for a label: for one that is only an image, its name
+ */
+ve.dm.MWTabberEditableNode.static.getLabelText = function ( label ) {
+	const text = label.textContent.trim();
+	const media = !text && label.querySelector( 'img[alt]:not( [alt=""] ), [resource]' );
+	if ( !media ) {
+		return text;
+	}
+	return media.getAttribute( 'alt' ) ||
+		ve.safeDecodeURIComponent( media.getAttribute( 'resource' ) )
+			.replace( /^\.\/[^:]*:/, '' ).replace( /_/g, ' ' );
+};
+
+/**
  * @protected
  * @param {HTMLElement} tabber
  * @param {Object} element Linear model element
+ * @param {ve.dm.Converter} converter
  */
-ve.dm.MWTabberEditableNode.static.setAttributesInDom = function ( tabber, element ) {
-	const mw = ve.copy( element.attributes && element.attributes.mw || { name: 'tabber', attrs: {} } );
+ve.dm.MWTabberEditableNode.static.setAttributesInDom = function ( tabber, element, converter ) {
+	const mw = ve.copy( element.attributes.mw );
 	// The server compares the `extsrc` of a tabber with the page. For one that was
 	// not there before, it would use `extsrc` instead of the tabs.
 	if ( element.originalDomElementsHash === undefined ) {
@@ -205,6 +235,12 @@ ve.dm.MWTabberEditableNode.static.setAttributesInDom = function ( tabber, elemen
 	tabber.setAttribute( 'typeof', 'mw:Extension/tabber' );
 	tabber.setAttribute( 'data-mw-tabber-editable', '' );
 	tabber.setAttribute( 'data-mw', JSON.stringify( mw ) );
+	if ( mw.body && mw.body.extsrc !== undefined ) {
+		// Like the ID, by which the server finds the source
+		ve.dm.Converter.static.renderHtmlAttributeList(
+			converter.getStore().value( element.originalDomElementsHash ), [ tabber ]
+		);
+	}
 };
 
 /**
@@ -237,6 +273,35 @@ ve.dm.MWTabberEditableNode.static.getChildren = function ( data ) {
 };
 
 /**
+ * @protected
+ * @param {Array} data Linear data
+ * @param {string[]} types Types of nodes
+ * @return {Object} The `rest` of the data without these nodes, and a list with the
+ *  data of each node that was `cut` out
+ */
+ve.dm.MWTabberEditableNode.static.cutNodes = function ( data, types ) {
+	const rest = [];
+	const cut = [];
+
+	for ( let index = 0; index < data.length; index++ ) {
+		if ( !types.includes( data[ index ].type ) ) {
+			rest.push( data[ index ] );
+			continue;
+		}
+		const start = index;
+		for ( let depth = 1; depth > 0; ) {
+			const { type } = data[ ++index ];
+			if ( type ) {
+				depth += type.startsWith( '/' ) ? -1 : 1;
+			}
+		}
+		cut.push( data.slice( start, index + 1 ) );
+	}
+
+	return { rest, cut };
+};
+
+/**
  * Separate the content of a tab from its subtabs.
  *
  * Wikitext has no tabbers in tabs, and a tab has its subtabs in one place, at its
@@ -246,30 +311,15 @@ ve.dm.MWTabberEditableNode.static.getChildren = function ( data ) {
  * @return {Object} The `content`, the `subtabs` element, and a list of `tabs` in it
  */
 ve.dm.MWTabberEditableNode.static.splitTab = function ( tab ) {
-	const content = [];
-	const tabs = [];
-	let subtabs = { type: 'mwTabberSubtabs' };
+	const { rest, cut } = this.cutNodes( tab.slice( 1, -1 ), [ 'mwTabberSubtabs', 'mwTabberEditable' ] );
+	const [ subtabs ] = cut.find( ( [ { type } ] ) => type === 'mwTabberSubtabs' ) ||
+		[ { type: 'mwTabberSubtabs', attributes: { mw: this.getNewMw() } } ];
 
-	for ( let index = 1; index < tab.length - 1; index++ ) {
-		const element = tab[ index ];
-		if ( element.type !== 'mwTabberSubtabs' && element.type !== 'mwTabberEditable' ) {
-			content.push( element );
-			continue;
-		}
-		const start = index;
-		for ( let depth = 1; depth > 0; ) {
-			const { type } = tab[ ++index ];
-			if ( type ) {
-				depth += type.startsWith( '/' ) ? -1 : 1;
-			}
-		}
-		if ( element.type === 'mwTabberSubtabs' && !tabs.length ) {
-			subtabs = element;
-		}
-		tabs.push( ...this.getChildren( tab.slice( start, index + 1 ) ) );
-	}
-
-	return { content, subtabs, tabs };
+	return {
+		content: rest,
+		subtabs,
+		tabs: [].concat( ...cut.map( ( node ) => this.getChildren( node ) ) )
+	};
 };
 
 /**
@@ -314,7 +364,7 @@ ve.dm.MWTabberEditableNode.static.getDataFromTabs = function ( tabs ) {
 		}
 		if ( end > index + 1 ) {
 			data.push(
-				subtabs || { type: 'mwTabberSubtabs' },
+				subtabs || { type: 'mwTabberSubtabs', attributes: { mw: this.getNewMw() } },
 				...this.getDataFromTabs( tabs.slice( index + 1, end ) ),
 				{ type: '/mwTabberSubtabs' }
 			);
@@ -372,17 +422,19 @@ ve.dm.MWTabberSubtabsNode.static.matchFunction = ve.dm.MWTabberSubtabsNode.stati
 /**
  * @inheritdoc
  */
-ve.dm.MWTabberSubtabsNode.static.getAttributesFromDom = () => ( {} );
+ve.dm.MWTabberSubtabsNode.static.getAttributesFromDom = function () {
+	return { mw: this.getNewMw() };
+};
 
 /**
  * @inheritdoc
  */
-ve.dm.MWTabberSubtabsNode.static.setAttributesInDom = function ( tabber, element ) {
-	if ( element.attributes && element.attributes.isInTab ) {
+ve.dm.MWTabberSubtabsNode.static.setAttributesInDom = function ( tabber, element, converter ) {
+	if ( element.attributes.isInTab ) {
 		tabber.setAttribute( 'data-mw-tabber-subtabs', '' );
 		return;
 	}
-	ve.dm.MWTabberEditableNode.static.setAttributesInDom.call( this, tabber, { attributes: {} } );
+	ve.dm.MWTabberEditableNode.static.setAttributesInDom.call( this, tabber, element, converter );
 };
 
 /* Methods */

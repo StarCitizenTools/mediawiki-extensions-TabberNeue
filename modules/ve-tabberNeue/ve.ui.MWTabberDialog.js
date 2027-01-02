@@ -25,7 +25,8 @@ ve.ui.MWTabberDialog.static.dir = 'ltr';
 ve.ui.MWTabberDialog.static.title =
 	OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-title' );
 
-ve.ui.MWTabberDialog.static.modelClasses = [ ve.dm.MWTabberNode ];
+// The second one only when the page is edited as wikitext, see ve.ui.MWTabberCommand
+ve.ui.MWTabberDialog.static.modelClasses = [ ve.dm.MWTabberNode, ve.dm.MWTabberEditableNode ];
 
 ve.ui.MWTabberDialog.static.maxLevel = ve.ui.MWTabberTree.MAX_LEVEL;
 
@@ -41,6 +42,24 @@ ve.ui.MWTabberDialog.static.tableRow = ':?-*:?\\|';
 ve.ui.MWTabberDialog.static.forbiddenInLabel = /=|\|-\||<\/tabber/i;
 
 /* Methods */
+
+/**
+ * The tabber that the selection is in counts too, because a tabber cannot be
+ * inserted into another one. When the page is edited as wikitext, VisualEditor
+ * selects what is in the tabber, and not the tabber.
+ *
+ * @inheritdoc
+ */
+ve.ui.MWTabberDialog.prototype.getSelectedNode = function () {
+	const selected = ve.ui.MWTabberDialog.super.prototype.getSelectedNode.call( this );
+	if ( selected instanceof ve.dm.MWTabberNode ) {
+		return selected;
+	}
+	const range = this.getFragment().getSelection().getCoveringRange();
+	const tabber = selected || range && this.getFragment().getDocument()
+		.getBranchNodeFromOffset( range.start ).findParent( ve.dm.MWTabberEditableNode );
+	return tabber && tabber.getMainTabber();
+};
 
 /**
  * @inheritdoc
@@ -74,12 +93,19 @@ ve.ui.MWTabberDialog.prototype.getActionButtonConfig = function () {
 };
 
 /**
+ * @protected
+ * @param {string} value
+ * @return {boolean}
+ */
+ve.ui.MWTabberDialog.prototype.isValidLabel = function ( value ) {
+	return !!value.trim() && !this.constructor.static.forbiddenInLabel.test( value );
+};
+
+/**
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) {
-	tabPanel.labelInput.setValidation(
-		( value ) => !!value.trim() && !this.constructor.static.forbiddenInLabel.test( value )
-	);
+	tabPanel.labelInput.setValidation( ( value ) => this.isValidLabel( value, tabPanel ) );
 
 	// Content input
 	tabPanel.contentInput = new OO.ui.MultilineTextInputWidget( {

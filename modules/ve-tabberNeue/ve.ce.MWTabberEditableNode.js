@@ -104,7 +104,8 @@ ve.ce.MWTabberEditableNode.prototype.open = function ( tab ) {
 };
 
 /**
- * Open a tab, and put the cursor in it if it starts with text.
+ * Open a tab, and move the selection into it. Otherwise, it could stay in a tab
+ * that is hidden now, and the next edit would go there.
  *
  * @param {ve.ce.MWTabberTabNode} tab
  */
@@ -112,17 +113,35 @@ ve.ce.MWTabberEditableNode.prototype.enter = function ( tab ) {
 	this.open( tab );
 
 	const surface = this.getRoot().getSurface();
-	const doc = surface.getModel().getDocument();
-	const range = tab.getModel().getRange();
+	surface.getModel().setSelection( this.getSelectionInTab( tab.getModel() ) );
+	surface.focus();
+};
+
+/**
+ * @private
+ * @param {ve.dm.MWTabberTabNode} tab
+ * @return {ve.dm.Selection}
+ */
+ve.ce.MWTabberEditableNode.prototype.getSelectionInTab = function ( tab ) {
+	const doc = tab.getDocument();
+	const range = tab.getRange();
 	// Not getNearestCursorOffset(), which can be the "Insert paragraph" strip before a list
 	const offset = doc.data.getNearestContentOffset( range.start, 1 );
-	if (
-		range.containsOffset( offset ) &&
-		!doc.getBranchNodeFromOffset( offset ).findParent( ve.dm.TableNode )
-	) {
-		surface.getModel().setLinearSelection( new ve.Range( offset ) );
-		surface.focus();
+	if ( range.containsOffset( offset ) ) {
+		let selection = new ve.dm.LinearSelection( new ve.Range( offset ) );
+		// The cursor cannot be in tables and galleries, only these can be selected
+		let parent = doc.getBranchNodeFromOffset( offset );
+		for ( ; parent !== tab; parent = parent.getParent() ) {
+			if ( parent instanceof ve.dm.TableNode ) {
+				selection = new ve.dm.TableSelection( parent.getOuterRange(), 0, 0 );
+			} else if ( parent.isFocusable() && !( parent instanceof ve.dm.MWTabberEditableNode ) ) {
+				selection = new ve.dm.LinearSelection( parent.getOuterRange() );
+			}
+		}
+		return selection;
 	}
+	const node = tab.children.find( ( child ) => child.isFocusable() );
+	return node ? new ve.dm.LinearSelection( node.getOuterRange() ) : new ve.dm.NullSelection();
 };
 
 /**

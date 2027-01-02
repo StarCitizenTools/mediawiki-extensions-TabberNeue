@@ -650,7 +650,10 @@ ve.ui.MWTabberBaseDialog.prototype.saveTabs = function () {
 		mwData.body.extsrc = newWikitext;
 		mwData.attrs = mwData.attrs || {};
 		this.saveDefaultTab( mwData.attrs );
-		this.fragment.changeAttributes( { mw: mwData } );
+		const surface = this.getFragment().getSurface();
+		surface.change( ve.dm.TransactionBuilder.static.newFromAttributeChanges(
+			surface.getDocument(), this.selectedNode.getOuterRange().start, { mw: mwData }
+		) );
 	} else {
 		mwData = this.getNewNodeData( newWikitext );
 		this.saveDefaultTab( mwData.attrs );

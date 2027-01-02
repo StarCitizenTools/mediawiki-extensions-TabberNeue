@@ -30,6 +30,19 @@ ve.dm.MWTabberTabNode.static.defaultAttributes = { label: '' };
 
 ve.dm.MWTabberTabNode.static.parentNodeTypes = [ 'mwTabberEditable', 'mwTabberSubtabs' ];
 
+/* Static methods */
+
+/**
+ * The other attributes are not for users to see in the visual diff.
+ *
+ * @inheritdoc
+ */
+ve.dm.MWTabberTabNode.static.describeChange = function ( key, change ) {
+	return key === 'label' ?
+		ve.dm.MWTabberTabNode.super.static.describeChange.call( this, key, change ) :
+		null;
+};
+
 /* Methods */
 
 ve.dm.MWTabberTabNode.prototype.canHaveSlugBefore = () => false;

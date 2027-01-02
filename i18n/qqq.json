@@ -46,6 +46,7 @@
 	"tabberneue-visualeditor-content-on-page": "Shown below the label of a tab in the dialog for tabs in VisualEditor, in place of a field for the content.",
 	"tabberneue-visualeditor-locked-title": "Title of the box that opens when the content of a tab is selected that VisualEditor cannot edit. The text in it is {{msg-mw|tabberneue-visualeditor-locked}}.",
 	"tabberneue-visualeditor-locked": "Explains why the content of a tab cannot be edited in VisualEditor. \"Here\" means VisualEditor.",
+	"tabberneue-visualeditor-wikitext-in-tab": "Notification in VisualEditor when a tabber whose tabs cannot be edited on the page is pasted into a tab of another tabber.",
 	"tabberneue-error-tabs-title": "Intro for the error message box for the list of errors.",
 	"tabberneue-error-tabs-duplicate-label": "Error message when duplicate tab label is used."
 }

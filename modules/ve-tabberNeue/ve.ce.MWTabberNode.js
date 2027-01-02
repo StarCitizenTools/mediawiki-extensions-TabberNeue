@@ -40,6 +40,10 @@ ve.ce.MWTabberNode.prototype.onSetup = function () {
 	// Parent method
 	ve.ce.MWTabberNode.super.prototype.onSetup.call( this );
 
+	if ( this.model.findParent( ve.dm.MWTabberTabNode ) ) {
+		mw.notify( ve.msg( 'tabberneue-visualeditor-wikitext-in-tab' ), { tag: 'tabberneue', type: 'warn' } );
+	}
+
 	const tabber = this.$element[ 0 ];
 	const needsInit = tabber.classList.contains( 'tabber--init' );
 	const isNewHeader = tabber.firstElementChild !== ve.ce.MWTabberNode.static.lastHeader;

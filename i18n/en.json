@@ -48,6 +48,7 @@
     "tabberneue-visualeditor-content-on-page": "The content of this tab is edited on the page.",
     "tabberneue-visualeditor-locked-title": "Content of this tab",
     "tabberneue-visualeditor-locked": "This content can only be edited as wikitext, because some of it would be lost or repeated here.",
+    "tabberneue-visualeditor-wikitext-in-tab": "This tabber can only be edited as wikitext, so it cannot be in a tab. It will be saved after the tabber around it.",
     "tabberneue-error-tabs-title": "The following errors occurred while processing tabs:",
     "tabberneue-error-tabs-duplicate-label": "The tab label '$1' is already in use."
 }
