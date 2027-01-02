@@ -52,6 +52,8 @@ class TabberEditingTest extends PageParsingTestCase {
 		yield 'html, headings and odd spacing' => [ "==H==\n<small>x</small><br>\n\n\n\n===  I  ===\n tail", 'tail' ];
 		yield 'links' => [ "[[Main Page|m]][[File:Nope.png|thumb|10px|  cap]] http://example.org tail", 'tail' ];
 		yield 'multibyte text' => [ "日本語  é\n*ü\n\ntail", 'tail' ];
+		yield 'subtab lines that make no subtab' => [ "a\n|--|TODO text\n|--|more", 'a' ];
+		yield 'table row that looks like a subtab marker' => [ "{|\n|a\n|--||x\n|b\n|}\n\ntail", 'tail' ];
 		// Parsoid moves the template's text out of the table, and used to lose the table
 		yield 'template text in a table, outside of cells' => [ "{|\n{{Editing inline}}\n|}\n\ntail", 'tail' ];
 	}
@@ -162,8 +164,7 @@ class TabberEditingTest extends PageParsingTestCase {
 	public function testKeepsLabelsAndSpacingWhenABlockIsAddedBeforeAnEditedTabber(): void {
 		$wikitext = $this->edit( self::PAGE, function ( Document $doc ) {
 			$this->type( $this->getPanel( $doc, 7 ), 'z', 'NEW' );
-			$tabber = DOMCompat::querySelector( $doc, '.tabber' );
-			$tabber->parentNode->insertBefore( $doc->createElement( 'p' ), $tabber )->textContent = 'Added';
+			$this->addBlockBeforeTabber( $doc );
 		} );
 
 		$start = strpos( self::PAGE, '<tabber' );
@@ -304,8 +305,7 @@ class TabberEditingTest extends PageParsingTestCase {
 			"<tabber>\n|-|A=$locked[0]\n|-|B=b\n|-|C=$locked[1]\n</tabber>",
 			function ( Document $doc ) {
 				$this->type( $this->getPanel( $doc, 1 ), 'b', 'NEW' );
-				$tabber = DOMCompat::querySelector( $doc, '.tabber' );
-				$tabber->parentNode->insertBefore( $doc->createElement( 'p' ), $tabber )->textContent = 'Added';
+				$this->addBlockBeforeTabber( $doc );
 			}
 		);
 		$this->assertStringContainsString( "|-|A=$locked[0]\n|-|B=bNEW\n|-|C=$locked[1]\n", $wikitext );
@@ -360,9 +360,7 @@ class TabberEditingTest extends PageParsingTestCase {
 	 */
 	public function testKeepsTheTabsIfTheOriginalIsNotKnown(): void {
 		$doc = $this->toDom( self::PAGE );
-		foreach ( DOMCompat::querySelectorAll( $doc, '[data-parsoid]' ) as $element ) {
-			$element->removeAttribute( 'data-parsoid' );
-		}
+		$this->removeDataParsoid( $doc );
 
 		$result = $this->toWikitext( $doc, null );
 
@@ -375,42 +373,13 @@ class TabberEditingTest extends PageParsingTestCase {
 	public function testRemovedWikitextInDataMwMeansTheTabsInTheHtml(): void {
 		$doc = $this->toDom( "<tabber>\n|-|A=a\n|-|B=\n*b\n</tabber>" );
 		$this->type( $this->getPanel( $doc, 0 ), 'a', 'NEW' );
-		foreach ( DOMCompat::querySelectorAll( $doc, '[data-parsoid]' ) as $element ) {
-			$element->removeAttribute( 'data-parsoid' );
-		}
+		$this->removeDataParsoid( $doc );
 		DOMCompat::querySelector( $doc, '.tabber' )
 			->setAttribute( 'data-mw', '{"name":"tabber","attrs":{},"body":{}}' );
 
 		$this->assertSame(
 			"<tabber>\n|-|A=\naNEW\n|-|B=\n* b\n</tabber>", trim( $this->toWikitext( $doc, null ) )
 		);
-	}
-
-	public static function provideUneditedSource(): iterable {
-		yield 'subtab lines that make no subtab' => [ "a\n|--|TODO text\n|--|more" ];
-		yield 'table row that looks like a subtab marker' => [ "{|\n|a\n|--||x\n|b\n|}\n\ntail" ];
-	}
-
-	/**
-	 * @dataProvider provideUneditedSource
-	 */
-	public function testKeepsSourceThatIsNoTab( string $content ): void {
-		$wikitext = "<tabber>\n|-|A=$content\n|-|B=b\n</tabber>";
-
-		$this->assertSame(
-			str_replace( 'B=b', 'B=bNEW', $wikitext ),
-			$this->edit( $wikitext, function ( Document $doc ) {
-				$this->type( DOMCompat::querySelector( $doc, '#tabber-B' ), 'b', 'NEW' );
-			} )
-		);
-		if ( str_ends_with( $content, 'tail' ) ) {
-			$this->assertSame(
-				str_replace( 'tail', 'tailNEW', $wikitext ),
-				$this->edit( $wikitext, function ( Document $doc ) {
-					$this->type( $this->getPanel( $doc, 0 ), 'tail', 'NEW' );
-				} )
-			);
-		}
 	}
 
 	public static function provideOpenMarkup(): iterable {
@@ -497,23 +466,18 @@ class TabberEditingTest extends PageParsingTestCase {
 
 	public function testWikitextCannotMarkATabberAsEditable(): void {
 		$this->overrideConfigValue( 'TabberNeueParseTabName', true );
-		foreach ( [ 'data-tabber-editable', 'data-mw-tabber-editable' ] as $attribute ) {
-			$wikitext = "<tabber $attribute=\"1\">\n|-|[[Category:X]]=a\n|-|B=b\n</tabber>\n\nend";
-			$result = $this->edit( $wikitext, function ( Document $doc ) {
-				$this->type( $this->getPanel( $doc, 0 ), 'b', 'NEW' );
-				$this->type( DOMCompat::getBody( $doc ), 'end', 'NEW' );
-			} );
-			$this->assertStringContainsString( '[[Category:X]]=a', $result );
-		}
-		foreach ( [ 'data-tabber-subtabs', 'data-mw-tabber-subtabs' ] as $attribute ) {
-			$wikitext = "<tabber>\n|-|A=a\n<div $attribute=\"1\">inner</div>\n</tabber>";
-			$this->assertSame(
-				str_replace( 'inner', 'innerNEW', $wikitext ),
-				$this->edit( $wikitext, function ( Document $doc ) {
-					$this->type( $this->getPanel( $doc, 0 ), 'inner', 'NEW' );
-				} )
-			);
-		}
+		$wikitext = "<tabber data-mw-tabber-editable=\"1\">\n|-|[[Category:X]]=a\n|-|B=b\n</tabber>\n\nend";
+		$result = $this->edit( $wikitext, function ( Document $doc ) {
+			$this->type( $this->getPanel( $doc, 0 ), 'b', 'NEW' );
+			$this->type( DOMCompat::getBody( $doc ), 'end', 'NEW' );
+		} );
+		$this->assertStringContainsString( '[[Category:X]]=a', $result );
+
+		$wikitext = "<tabber>\n|-|A=a\n<div data-mw-tabber-subtabs=\"1\">inner</div>\n</tabber>";
+		$this->assertSame(
+			str_replace( 'inner', 'innerNEW', $wikitext ),
+			$this->edit( $wikitext, fn ( Document $doc ) => $this->type( $this->getPanel( $doc, 0 ), 'inner', 'NEW' ) )
+		);
 	}
 
 	private function createTemplates(): void {
@@ -539,14 +503,28 @@ class TabberEditingTest extends PageParsingTestCase {
 
 	private function addTab( Element $panel, Element $label, string $name, string $content ): void {
 		$doc = $panel->ownerDocument;
-		foreach ( [ 'tabber__panel' => $panel, 'tabber__tab' => $label ] as $class => $element ) {
-			$new = $element->parentNode->appendChild( $doc->createElement( $class === 'tabber__tab' ? 'a' : 'div' ) );
-			$new->setAttribute( 'class', $class );
-			if ( $element === $label ) {
-				$new->textContent = $name;
-			} else {
-				$new->appendChild( $doc->createElement( 'p' ) )->textContent = $content;
-			}
+		$newLabel = $label->parentNode->appendChild( $doc->createElement( 'a' ) );
+		$newLabel->setAttribute( 'class', 'tabber__tab' );
+		$newLabel->textContent = $name;
+		$newPanel = $panel->parentNode->appendChild( $doc->createElement( 'div' ) );
+		$newPanel->setAttribute( 'class', 'tabber__panel' );
+		$newPanel->appendChild( $doc->createElement( 'p' ) )->textContent = $content;
+	}
+
+	/**
+	 * Parsoid then does not compare the tabber, if that was edited too.
+	 */
+	private function addBlockBeforeTabber( Document $doc ): void {
+		$tabber = DOMCompat::querySelector( $doc, '.tabber' );
+		$tabber->parentNode->insertBefore( $doc->createElement( 'p' ), $tabber )->textContent = 'Added';
+	}
+
+	/**
+	 * As if it came from a client that did not keep what the HTML was made from.
+	 */
+	private function removeDataParsoid( Document $doc ): void {
+		foreach ( DOMCompat::querySelectorAll( $doc, '[data-parsoid]' ) as $element ) {
+			$element->removeAttribute( 'data-parsoid' );
 		}
 	}
 

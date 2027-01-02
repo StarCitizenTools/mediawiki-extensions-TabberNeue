@@ -22,6 +22,7 @@ use Wikimedia\Parsoid\DOM\Comment;
 use Wikimedia\Parsoid\DOM\Document;
 use Wikimedia\Parsoid\DOM\DocumentFragment;
 use Wikimedia\Parsoid\DOM\Element;
+use Wikimedia\Parsoid\DOM\Node;
 use Wikimedia\Parsoid\DOM\Text;
 use Wikimedia\Parsoid\Ext\DOMDataUtils;
 use Wikimedia\Parsoid\Ext\DOMUtils;
@@ -121,8 +122,8 @@ class TabberDomBuilder {
 		// Search inside the tabber element, whose own class can come from the
 		// page and so could match too.
 		$wrapper = DOMCompat::getFirstElementChild( $tabber );
-		$tabElements = [ ...DOMCompat::querySelectorAll( $wrapper, '.tabber__tab' ) ];
-		$panelElements = [ ...DOMCompat::querySelectorAll( $wrapper, '.tabber__panel' ) ];
+		$tabElements = TabberDom::getLabels( $wrapper );
+		$panelElements = TabberDom::getPanels( $wrapper );
 		foreach ( $labels as $i => $label ) {
 			$tabElements[$i]->appendChild( $label );
 			// PHP warns about an empty fragment.
@@ -189,9 +190,7 @@ class TabberDomBuilder {
 			$tabs[] = [
 				'label' => $segment->label,
 				'content' => function () use ( $extApi, $source, $segment, $offset, &$shown, &$locked ) {
-					$wikitext = substr(
-						$source, $segment->contentStart, $segment->contentEnd - $segment->contentStart
-					);
+					$wikitext = $segment->getContent( $source );
 					$content = $extApi->wikitextToDOM(
 						$wikitext,
 						[
@@ -204,7 +203,7 @@ class TabberDomBuilder {
 					);
 					$shown[] = $segment;
 					$locked[] = !self::prepareForEditing( $content ) ||
-						self::getTextWithoutNode( $content, $wikitext, $segment->contentStart + $offset ) !== '';
+						self::hasTextWithoutNode( $content, $wikitext, $segment->contentStart + $offset );
 					if ( $segment->subtabs !== [] ) {
 						$subtabs = $this->buildFromSegments( $extApi, $source, $segment->subtabs, $offset, [] );
 						DOMCompat::getFirstElementChild( $subtabs )
@@ -239,14 +238,19 @@ class TabberDomBuilder {
 	 * cleanup would empty the range, because it does not look for templates inside
 	 * extension tags, and the table would be lost when the tab is edited.
 	 *
+	 * @param Node $parent
+	 * @param array<string,true> &$templates Used when this calls itself
 	 * @return bool Whether the content can be edited. If such text is not from a
 	 *  template, Parsoid would write it twice: before the table, and as a part of
 	 *  the table. It does so outside of tabbers too.
 	 */
-	private static function prepareForEditing( DocumentFragment $content ): bool {
+	private static function prepareForEditing( Node $parent, array &$templates = [] ): bool {
 		$isEditable = true;
-		$templates = [];
-		foreach ( DOMCompat::querySelectorAll( $content, '*' ) as $element ) {
+		// Selecting all elements of a fragment is slow for large tabs.
+		foreach ( DOMUtils::childNodes( $parent ) as $element ) {
+			if ( !$element instanceof Element ) {
+				continue;
+			}
 			$about = DOMCompat::getAttribute( $element, 'about' ) ?? '';
 			$isTemplate = DOMUtils::hasTypeOf( $element, 'mw:Transclusion' );
 			if ( $isTemplate ) {
@@ -260,43 +264,41 @@ class TabberDomBuilder {
 					$isEditable = false;
 				}
 			}
+			$isEditable = self::prepareForEditing( $element, $templates ) && $isEditable;
 		}
 		return $isEditable;
 	}
 
 	/**
-	 * The parts of a tab's source that none of its nodes came from, like a stray
-	 * </li>. Parsoid writes an edited tab node by node, so it would leave these out.
+	 * Whether none of the nodes came from some part of a tab's source, like a stray
+	 * </li>. Parsoid writes an edited tab node by node, so it would leave that out.
 	 */
-	private static function getTextWithoutNode( DocumentFragment $content, string $source, int $start ): string {
+	private static function hasTextWithoutNode( DocumentFragment $content, string $source, int $start ): bool {
+		$ranges = [];
+		$hasComment = false;
 		foreach ( DOMUtils::childNodes( $content ) as $node ) {
-			if ( $node instanceof Comment ) {
-				$source = preg_replace_callback(
-					'/<!--.*?-->/s',
-					static fn ( array $match ): string => str_repeat( ' ', strlen( $match[0] ) ),
-					$source
-				);
-			}
+			$hasComment = $hasComment || $node instanceof Comment;
 			// Parsoid removes the placeholder of a stray tag later on
-			$range = $node instanceof Element && !DOMUtils::hasTypeOf( $node, 'mw:Placeholder/StrippedTag' ) ?
-				TabberDom::getSourceRange( $node ) :
-				null;
-			if ( $range ) {
-				$from = max( 0, $range[0] - $start );
-				$length = min( $range[1] - $start, strlen( $source ) ) - $from;
-				if ( $length > 0 ) {
-					$source = substr_replace( $source, str_repeat( ' ', $length ), $from, $length );
-				}
+			if ( $node instanceof Element && !DOMUtils::hasTypeOf( $node, 'mw:Placeholder/StrippedTag' ) ) {
+				$ranges[] = TabberDom::getSourceRange( $node ) ?? [ $start, $start ];
 			}
 		}
-		return trim( $source );
-	}
-
-	/**
-	 * Whether labels can have markup, and so have to be written as wikitext.
-	 */
-	public function areLabelsWikitext(): bool {
-		return $this->options->parseTabName;
+		// HTML can move nodes, see above
+		sort( $ranges );
+		$rest = '';
+		$position = 0;
+		foreach ( $ranges as [ $from, $to ] ) {
+			if ( $from - $start > $position ) {
+				$rest .= substr( $source, $position, $from - $start - $position );
+			}
+			$position = max( $position, $to - $start );
+		}
+		$rest .= substr( $source, $position );
+		if ( $hasComment ) {
+			// Null if a comment is too long for PCRE
+			$rest = preg_replace( '/<!--.*?-->/s', '', $rest ) ?? $rest;
+		}
+		return trim( $rest ) !== '';
 	}
 
 	private function generateUniqueId( Document $doc, DocumentFragment $label ): TabId {

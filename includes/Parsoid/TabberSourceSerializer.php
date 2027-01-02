@@ -40,25 +40,26 @@ class TabberSourceSerializer {
 	/**
 	 * @param ParsoidExtensionAPI $extApi
 	 * @param bool $labelsAreWikitext See $wgTabberNeueParseTabName
+	 * @param ?string $source What is between the tags on the page, null if the
+	 *  tabber is new
+	 * @param int $offset Where that starts on the page
 	 */
 	public function __construct(
 		private readonly ParsoidExtensionAPI $extApi,
-		private readonly bool $labelsAreWikitext
+		private readonly bool $labelsAreWikitext,
+		private readonly ?string $source,
+		private readonly int $offset
 	) {
 	}
 
 	/**
-	 * @param Element $tabber
-	 * @param ?string $source What is between the tags on the page, null if the
-	 *  tabber is new
-	 * @param int $offset Where that starts on the page
 	 * @return string What to put between the tags
 	 * @throws ClientError If there is no wikitext for these tabs
 	 */
-	public function serialize( Element $tabber, ?string $source, int $offset ): string {
-		$segments = $source === null ? [] : TabSourceMap::split( $source );
-		[ $wikitext, $outline ] = $this->serializeTabs( $tabber, $source ?? '', $segments, $offset, 0 );
-		if ( $source === null ) {
+	public function serialize( Element $tabber ): string {
+		$segments = $this->source === null ? [] : TabSourceMap::split( $this->source );
+		[ $wikitext, $outline ] = $this->serializeTabs( $tabber, $segments, 0 );
+		if ( $this->source === null ) {
 			$wikitext = "\n" . $wikitext;
 		}
 		if ( TabSourceMap::outline( $wikitext ) !== $outline || preg_match( '#</tabber\s*>#i', $wikitext ) ) {
@@ -69,16 +70,12 @@ class TabberSourceSerializer {
 
 	/**
 	 * @param Element $tabber
-	 * @param string $source
 	 * @param TabSourceSegment[] $segments
-	 * @param int $offset
 	 * @param int $level
 	 * @return array{string,array} Wikitext, and the outline it has to have
 	 * @throws ClientError
 	 */
-	private function serializeTabs(
-		Element $tabber, string $source, array $segments, int $offset, int $level
-	): array {
+	private function serializeTabs( Element $tabber, array $segments, int $level ): array {
 		// Segments that make no tab stay after the tab before them.
 		$parts = [];
 		$originals = [];
@@ -86,12 +83,12 @@ class TabberSourceSerializer {
 		$last = null;
 		foreach ( $segments as $segment ) {
 			if ( $segment->label !== null ) {
-				$last = $segment->contentStart + $offset;
+				$last = $segment->contentStart + $this->offset;
 				$originals[$last] = $segment;
 			} elseif ( $last === null ) {
-				$parts[] = self::slice( $source, $segment->start, $segment->end );
+				$parts[] = $this->slice( $segment->start, $segment->end );
 			} else {
-				$after[$last][] = self::slice( $source, $segment->start, $segment->end );
+				$after[$last][] = $this->slice( $segment->start, $segment->end );
 			}
 		}
 		// The first tab can go without a marker, if it did before. Subtabs cannot.
@@ -109,7 +106,7 @@ class TabberSourceSerializer {
 		foreach ( $panels as $i => $panel ) {
 			$start = $starts[$i] ?? null;
 			[ $part, $outline[] ] = $this->serializeTab(
-				$panel, $labels[$i], $start === null ? null : $originals[$start], $source, $offset, $level
+				$panel, $labels[$i], $start === null ? null : $originals[$start], $level
 			);
 			array_push( $parts, $part, ...( $start === null ? [] : $after[$start] ?? [] ) );
 		}
@@ -158,61 +155,61 @@ class TabberSourceSerializer {
 	 * @return array{string,array} What follows the marker, and its outline
 	 */
 	private function serializeTab(
-		Element $panel, Element $labelElement, ?TabSourceSegment $segment, string $source, int $offset, int $level
+		Element $panel, Element $labelElement, ?TabSourceSegment $segment, int $level
 	): array {
 		$changes = TabberDiffer::getResult( $panel );
 		$subtabs = TabberDom::detachSubtabs( $panel );
 
+		$isCompared = $segment && $changes;
+		if ( $isCompared && !( $changes['content'] ?? true ) ) {
+			$content = $segment->getContent( $this->source ?? '' );
+		} elseif ( !$isCompared && $panel->hasAttribute( TabberDom::LOCKED_ATTRIBUTE ) ) {
+			// Editors leave locked panels alone, and the differ refuses edits to them.
+			$content = $this->getLockedContent( $panel );
+		} else {
+			$content = $this->serializeContent( $panel, $isCompared, $level );
+		}
+
 		if ( !$segment ) {
 			$label = $this->serializeLabel( $labelElement );
-			$content = $panel->hasAttribute( TabberDom::LOCKED_ATTRIBUTE ) ?
-				$this->getLockedContent( $panel ) :
-				$this->serializeContent( $panel, false, $level );
 			$wikitext = self::getSpaceBefore( $label ) . "$label=\n$content\n";
 		} else {
 			$label = $segment->label ?? '';
 			if ( $changes ? $changes['label'] ?? true : trim( $labelElement->textContent ) !== $label ) {
 				$label = $this->serializeLabel( $labelElement );
 			}
-			// Editors leave locked panels alone, and the differ refuses edits to them.
-			$isContentKept = $changes ?
-				!( $changes['content'] ?? true ) :
-				$panel->hasAttribute( TabberDom::LOCKED_ATTRIBUTE );
-			$content = $isContentKept ?
-				self::slice( $source, $segment->contentStart, $segment->contentEnd ) :
-				$this->serializeContent( $panel, $changes !== null, $level );
 
-			$wikitext = self::slice( $source, $segment->start, $segment->labelStart ) .
+			$wikitext = $this->slice( $segment->start, $segment->labelStart ) .
 				( $label === $segment->label ? '' : self::getSpaceBefore( $label ) ) .
 				$label .
-				self::slice( $source, $segment->labelEnd, $segment->bodyStart );
+				$this->slice( $segment->labelEnd, $segment->bodyStart );
 			if ( $segment->contentEnd === $segment->contentStart && $content !== '' ) {
 				$wikitext .= "\n$content\n";
 			} else {
-				$wikitext .= self::slice( $source, $segment->bodyStart, $segment->contentStart ) .
+				$wikitext .= $this->slice( $segment->bodyStart, $segment->contentStart ) .
 					$content .
-					self::slice( $source, $segment->contentEnd, $segment->bodyEnd );
+					$this->slice( $segment->contentEnd, $segment->bodyEnd );
 			}
 		}
 
 		$subOutline = [];
 		if ( $subtabs ) {
 			[ $subWikitext, $subOutline ] = $this->serializeTabs(
-				$subtabs, $source, $segment ? $segment->subtabs : [], $offset, $level + 1
+				$subtabs, $segment ? $segment->subtabs : [], $level + 1
 			);
 			if ( $subWikitext !== '' && !str_ends_with( $wikitext, "\n" ) ) {
 				$wikitext .= "\n";
 			}
 			$wikitext .= $subWikitext;
-		} elseif ( $segment && TabSourceMap::outline( $source, $segment->subtabs ) === [] ) {
+		} elseif ( $segment && TabSourceMap::outline( $this->source ?? '', $segment->subtabs ) === [] ) {
 			// Lines that look like subtabs, but have no label
-			$wikitext .= self::slice( $source, $segment->bodyEnd, $segment->end );
+			$wikitext .= $this->slice( $segment->bodyEnd, $segment->end );
 		}
 		return [ $wikitext, [ $label, $content, $subOutline ] ];
 	}
 
-	private static function slice( string $source, int $from, int $to ): string {
-		return substr( $source, $from, $to - $from );
+	private function slice( int $from, int $to ): string {
+		return substr( $this->source ?? '', $from, $to - $from );
 	}
 
 	/**
@@ -240,8 +237,8 @@ class TabberSourceSerializer {
 	}
 
 	/**
-	 * A locked tab that was moved to another level, or copied. Parsoid would repeat
-	 * some of its text, so it has to be the source.
+	 * Parsoid would repeat or lose some of a locked tab's text, so it has to be the
+	 * source, also if the tab was moved or copied.
 	 *
 	 * @throws ClientError
 	 */
@@ -250,7 +247,8 @@ class TabberSourceSerializer {
 		if ( !$range ) {
 			throw new ClientError( 'TabberNeue: this tab can only be edited as wikitext' );
 		}
-		return self::slice( $this->extApi->getPageConfig()->getPageMainContent(), ...$range );
+		[ $start, $end ] = $range;
+		return substr( $this->extApi->getPageConfig()->getPageMainContent(), $start, $end - $start );
 	}
 
 	/**
@@ -269,8 +267,7 @@ class TabberSourceSerializer {
 		} else {
 			$fragment = $this->extApi->getTopLevelDoc()->createDocumentFragment();
 			DOMUtils::migrateChildren( $panel, $fragment );
-			$options = [];
-			$wikitext = $this->extApi->domToWikitext( $options, $fragment );
+			$wikitext = $this->extApi->domToWikitext( [], $fragment );
 		}
 		return self::escapeTabberSyntax( trim( $wikitext ), $level );
 	}

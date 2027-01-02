@@ -239,7 +239,8 @@
 						"class": "MediaWiki\\Extension\\TabberNeue\\Parsoid\\TabberTagHandler",
 						"services": [
 							"TabberNeue.TabSegmentSplitter",
-							"TabberNeue.TabberDomBuilder"
+							"TabberNeue.TabberDomBuilder",
+							"TabberNeue.TabberOptions"
 						]
 					},
 					"options": {

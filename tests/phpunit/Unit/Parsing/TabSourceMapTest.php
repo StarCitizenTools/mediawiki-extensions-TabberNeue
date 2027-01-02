@@ -24,11 +24,10 @@ class TabSourceMapTest extends MediaWikiUnitTestCase {
 	}
 
 	public static function provideExamples(): iterable {
-		$examples = json_decode( file_get_contents( __DIR__ . '/../../../fixtures/subtabs.json' ), true );
-		foreach ( $examples as $example ) {
+		foreach ( TabSegmentSplitterTest::provideSharedExamples() as $name => [ $wikitext, $tabs ] ) {
 			// The dialog also lists tabs without a label.
-			$tabs = array_filter( $example['tabs'], static fn ( array $tab ): bool => $tab['label'] !== '' );
-			yield $example['name'] => [ $example['wikitext'], array_values( $tabs ) ];
+			$tabs = array_filter( $tabs, static fn ( array $tab ): bool => $tab['label'] !== '' );
+			yield $name => [ $wikitext, array_values( $tabs ) ];
 		}
 	}
 
@@ -52,7 +51,7 @@ class TabSourceMapTest extends MediaWikiUnitTestCase {
 		) ) );
 		$this->assertSame( [ null, 'Ä', null, null ], array_column( $segments, 'label' ) );
 		$tab = $segments[1];
-		$this->assertSame( 'é', substr( $source, $tab->contentStart, $tab->contentEnd - $tab->contentStart ) );
+		$this->assertSame( 'é', $tab->getContent( $source ) );
 		$this->assertSame( "|--|S=s\n|--|T=\n", substr( $source, $tab->bodyEnd, $tab->end - $tab->bodyEnd ) );
 		$this->assertSame( [ null, 'S', 'T' ], array_column( $tab->subtabs, 'label' ) );
 	}

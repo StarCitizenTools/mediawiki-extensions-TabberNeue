@@ -43,7 +43,7 @@ class TabSourceMap {
 			if ( $segment->label !== null ) {
 				$tabs[] = [
 					$segment->label,
-					substr( $source, $segment->contentStart, $segment->contentEnd - $segment->contentStart ),
+					$segment->getContent( $source ),
 					self::outline( $source, $segment->subtabs ),
 				];
 			}
@@ -57,10 +57,10 @@ class TabSourceMap {
 	 * the two cannot be parsed one by one. This can be true by mistake.
 	 *
 	 * @param string $source
-	 * @param ?TabSourceSegment[] $segments
+	 * @param TabSourceSegment[] $segments
 	 */
-	public static function hasMarkupAroundSubtabs( string $source, ?array $segments = null ): bool {
-		foreach ( $segments ?? self::split( $source ) as $segment ) {
+	public static function hasMarkupAroundSubtabs( string $source, array $segments ): bool {
+		foreach ( $segments as $segment ) {
 			$text = substr( $source, $segment->bodyStart, $segment->bodyEnd - $segment->bodyStart );
 			if ( $segment->subtabs !== [] && (
 				self::hasOpenMarkup( $text ) ||
@@ -75,7 +75,8 @@ class TabSourceMap {
 	private static function hasOpenMarkup( string $text ): bool {
 		$text = preg_replace( [ '/<!--.*?-->/s', '#<nowiki\s*>.*?</nowiki\s*>#si' ], '', $text );
 		if (
-			str_contains( $text, '<!--' ) ||
+			// Null if a comment is too long for PCRE
+			$text === null || str_contains( $text, '<!--' ) ||
 			substr_count( $text, '{{' ) !== substr_count( $text, '}}' ) ||
 			substr_count( $text, '[[' ) !== substr_count( $text, ']]' ) ||
 			preg_match_all( '/^[\s:]*\{\|/m', $text ) !== preg_match_all( '/^\s*\|\}/m', $text )

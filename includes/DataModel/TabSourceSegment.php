@@ -37,4 +37,8 @@ class TabSourceSegment {
 		public readonly array $subtabs = []
 	) {
 	}
+
+	public function getContent( string $source ): string {
+		return substr( $source, $this->contentStart, $this->contentEnd - $this->contentStart );
+	}
 }

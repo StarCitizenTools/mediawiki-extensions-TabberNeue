@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\TabberNeue\Parsoid;
 
+use MediaWiki\Extension\TabberNeue\Config\TabberOptions;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSourceMap;
 use MediaWiki\Parser\Sanitizer;
@@ -21,7 +22,8 @@ class TabberTagHandler extends ExtensionTagHandler {
 
 	public function __construct(
 		private readonly TabSegmentSplitter $splitter,
-		private readonly TabberDomBuilder $builder
+		private readonly TabberDomBuilder $builder,
+		private readonly TabberOptions $options
 	) {
 	}
 
@@ -56,11 +58,12 @@ class TabberTagHandler extends ExtensionTagHandler {
 		if ( substr( $page, $range->innerStart(), $range->innerLength() ) !== $src ) {
 			return null;
 		}
-		if ( TabSourceMap::hasMarkupAroundSubtabs( $src ) ) {
+		$segments = TabSourceMap::split( $src );
+		if ( TabSourceMap::hasMarkupAroundSubtabs( $src, $segments ) ) {
 			return null;
 		}
 		// They only differ for markers in odd places, like in the label of a subtab.
-		return TabSourceMap::outline( $src ) === $this->getOutline( $src ) ? $range->innerStart() : null;
+		return TabSourceMap::outline( $src, $segments ) === $this->getOutline( $src ) ? $range->innerStart() : null;
 	}
 
 	/**
@@ -76,11 +79,15 @@ class TabberTagHandler extends ExtensionTagHandler {
 			}
 			$content = $segment->rawContent;
 			$subtabs = [];
-			$subtabsStart = str_ends_with( $content, "\n</tabber>" ) ? strpos( $content, "<tabber>\n" ) : false;
+			$subtabsStart = str_ends_with( $content, TabSegmentSplitter::SUBTABS_END ) ?
+				strpos( $content, TabSegmentSplitter::SUBTABS_START ) :
+				false;
 			if ( $subtabsStart !== false ) {
-				$subtabs = $this->getOutline(
-					substr( $content, $subtabsStart + strlen( "<tabber>\n" ), -strlen( "\n</tabber>" ) )
-				);
+				$subtabs = $this->getOutline( substr(
+					$content,
+					$subtabsStart + strlen( TabSegmentSplitter::SUBTABS_START ),
+					-strlen( TabSegmentSplitter::SUBTABS_END )
+				) );
 				$content = substr( $content, 0, $subtabsStart );
 			}
 			$tabs[] = [ $label, trim( $content ), $subtabs ];
@@ -120,29 +127,30 @@ class TabberTagHandler extends ExtensionTagHandler {
 			$dataMw->body ??= new DataMwBody;
 			$startTag = $extApi->extStartTagToWikitext( $node );
 		}
-		$serializer = new TabberSourceSerializer( $extApi, $this->builder->areLabelsWikitext() );
-		return $startTag . $serializer->serialize( $node, $source, $offset ) . '</tabber>';
+		$serializer = new TabberSourceSerializer( $extApi, $this->options->parseTabName, $source, $offset );
+		return $startTag . $serializer->serialize( $node ) . '</tabber>';
 	}
 
 	/**
+	 * Parsoid's getOrigSrc() has no source for a tabber that it did not compare,
+	 * see TabberDiffer::getResult().
+	 *
 	 * @return ?array{string,string,int} The start tag, what follows it, and where
 	 *  that starts on the page
 	 */
 	private function getPageSource( ParsoidExtensionAPI $extApi, Element $node ): ?array {
-		[ $start, $end ] = TabberDom::getSourceRange( $node ) ?? [ 0, 0 ];
-		$source = substr( $extApi->getPageConfig()->getPageMainContent(), $start, $end - $start );
 		$range = DOMDataUtils::getDataParsoid( $node )->dsr ?? null;
-		$openWidth = $range->openWidth ?? 0;
-		$bodyLength = strlen( $source ) - $openWidth - ( $range->closeWidth ?? 0 );
-		if ( $openWidth === 0 || $bodyLength < 0 ) {
+		[ $start, $end ] = TabberDom::getSourceRange( $node ) ?? [ null, null ];
+		if ( $start === null || !$range->hasValidTagWidths() || $range->innerLength() < 0 ) {
 			return null;
 		}
-		$startTag = substr( $source, 0, $openWidth );
-		$endTag = substr( $source, $openWidth + $bodyLength );
+		$page = $extApi->getPageConfig()->getPageMainContent();
+		$startTag = substr( $page, $start, $range->innerStart() - $start );
+		$endTag = substr( $page, $range->innerEnd(), $end - $range->innerEnd() );
 		if ( !preg_match( '/^<tabber[\s>]/i', $startTag ) || !preg_match( '/^<\/tabber\s*>$/iD', $endTag ) ) {
 			return null;
 		}
-		return [ $startTag, substr( $source, $openWidth, $bodyLength ), $start + $openWidth ];
+		return [ $startTag, substr( $page, $range->innerStart(), $range->innerLength() ), $range->innerStart() ];
 	}
 
 	private static function hasSameAttributes( Element $node, string $startTag ): bool {
