@@ -84,7 +84,9 @@ describe( 've.ui.MWTabberDialog wikitext', () => {
 				FieldLayout: function () {}
 			} } );
 			const labelInput = input( label );
-			Dialog.prototype.createTabFields.call( { constructor: Dialog }, { labelInput }, '' );
+			const dialog = Object.create( Dialog.prototype );
+			dialog.constructor = Dialog;
+			dialog.createTabFields( { labelInput }, '' );
 			return labelInput.isValid();
 		}
 

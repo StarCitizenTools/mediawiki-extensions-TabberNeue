@@ -77,6 +77,10 @@
 		},
 		"ext.tabberNeue.visualEditor": {
 			"scripts": [
+				"ve-tabberNeue/ve.dm.MWTabberEditableNode.js",
+				"ve-tabberNeue/ve.dm.MWTabberTabNode.js",
+				"ve-tabberNeue/ve.ce.MWTabberEditableNode.js",
+				"ve-tabberNeue/ve.ce.MWTabberTabNode.js",
 				"ve-tabberNeue/ve.ce.MWTabberNode.js",
 				"ve-tabberNeue/ve.dm.MWTabberNode.js",
 				"ve-tabberNeue/ve.ui.MWTabberTree.js",
@@ -84,6 +88,8 @@
 				"ve-tabberNeue/ve.ui.MWTabberBaseDialog.js",
 				"ve-tabberNeue/ve.ui.MWTabberContextItem.js",
 				"ve-tabberNeue/ve.ui.MWTabberDialog.js",
+				"ve-tabberNeue/ve.ui.MWTabberTabsDialog.js",
+				"ve-tabberNeue/ve.ui.MWTabberLockedContextItem.js",
 				"ve-tabberNeue/ve.ui.MWTabberDialogTool.js",
 				"ve-tabberNeue/ve.ce.MWTabberTranscludeNode.js",
 				"ve-tabberNeue/ve.dm.MWTabberTranscludeNode.js",
@@ -96,8 +102,11 @@
 			],
 			"dependencies": [
 				"ext.visualEditor.mwcore",
+				"ext.visualEditor.mwformatting",
 				"ext.tabberNeue.visualEditor.icons",
 				"oojs-ui.styles.icons-editing-list",
+				"oojs-ui.styles.icons-interactions",
+				"oojs-ui.styles.icons-moderation",
 				"oojs-ui.styles.icons-movement"
 			],
 			"messages": [
@@ -132,7 +141,11 @@
 				"tabberneue-visualeditor-move-up",
 				"tabberneue-visualeditor-move-down",
 				"tabberneue-visualeditor-indent",
-				"tabberneue-visualeditor-outdent"
+				"tabberneue-visualeditor-outdent",
+				"tabberneue-visualeditor-content-on-page",
+				"tabberneue-visualeditor-locked-title",
+				"tabberneue-visualeditor-locked",
+				"tabberneue-visualeditor-wikitext-in-tab"
 			]
 		},
 		"ext.tabberNeue.icons": {
@@ -245,7 +258,10 @@
 						]
 					},
 					"options": {
-						"outputHasCoreMwDomSpecMarkup": true
+						"outputHasCoreMwDomSpecMarkup": true,
+						"html2wt": {
+							"format": "block"
+						}
 					}
 				},
 				{
@@ -260,7 +276,10 @@
 						]
 					},
 					"options": {
-						"outputHasCoreMwDomSpecMarkup": true
+						"outputHasCoreMwDomSpecMarkup": true,
+						"html2wt": {
+							"format": "block"
+						}
 					}
 				}
 			]

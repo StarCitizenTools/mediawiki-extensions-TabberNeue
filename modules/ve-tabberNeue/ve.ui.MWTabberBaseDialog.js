@@ -629,6 +629,45 @@ ve.ui.MWTabberBaseDialog.prototype.onRemoveTabClick = function ( tabPanel ) {
 };
 
 /**
+ * Get the tabs of the selected node.
+ *
+ * @return {Object[]} Data for createTabPanelFromData()
+ */
+ve.ui.MWTabberBaseDialog.prototype.getTabs = function () {
+	const mwData = this.selectedNode && this.selectedNode.getAttribute( 'mw' );
+	return this.parseTabsFromWikitext( mwData && mwData.body && mwData.body.extsrc || '' );
+};
+
+/**
+ * Write the tabs to the selected node, or insert a new one.
+ */
+ve.ui.MWTabberBaseDialog.prototype.saveTabs = function () {
+	const newWikitext = this.convertTabsToWikitext();
+	let mwData;
+
+	if ( this.selectedNode ) {
+		mwData = ve.copy( this.selectedNode.getAttribute( 'mw' ) );
+		mwData.body.extsrc = newWikitext;
+		mwData.attrs = mwData.attrs || {};
+		this.saveDefaultTab( mwData.attrs );
+		const surface = this.getFragment().getSurface();
+		surface.change( ve.dm.TransactionBuilder.static.newFromAttributeChanges(
+			surface.getDocument(), this.selectedNode.getOuterRange().start, { mw: mwData }
+		) );
+	} else {
+		mwData = this.getNewNodeData( newWikitext );
+		this.saveDefaultTab( mwData.attrs );
+		this.fragment.insertContent( [
+			{
+				type: this.constructor.static.modelClasses[ 0 ].static.name,
+				attributes: { mw: mwData }
+			},
+			{ type: '/' + this.constructor.static.modelClasses[ 0 ].static.name }
+		] );
+	}
+};
+
+/**
  * Get setup process.
  *
  * @param {Object} data Dialog data
@@ -637,19 +676,9 @@ ve.ui.MWTabberBaseDialog.prototype.onRemoveTabClick = function ( tabPanel ) {
 ve.ui.MWTabberBaseDialog.prototype.getSetupProcess = function ( data ) {
 	return ve.ui.MWTabberBaseDialog.super.prototype.getSetupProcess.call( this, data )
 		.next( () => {
-			let wikitext = '';
-			let attrs = {};
-
-			if ( this.selectedNode ) {
-				const mwData = this.selectedNode.getAttribute( 'mw' );
-				if ( mwData && mwData.body && mwData.body.extsrc !== undefined ) {
-					wikitext = mwData.body.extsrc;
-				}
-				attrs = mwData && mwData.attrs || {};
-			}
-
-			// Parse and create tabs
-			const tabs = this.parseTabsFromWikitext( wikitext );
+			const mwData = this.selectedNode && this.selectedNode.getAttribute( 'mw' );
+			const attrs = mwData && mwData.attrs || {};
+			const tabs = this.getTabs();
 
 			if ( tabs.length === 0 ) {
 				tabs.push( this.getEmptyTabData() );
@@ -705,27 +734,7 @@ ve.ui.MWTabberBaseDialog.prototype.getActionProcess = function ( action ) {
 					] ).promise();
 				}
 
-				const newWikitext = this.convertTabsToWikitext();
-				let mwData;
-
-				if ( this.selectedNode ) {
-					mwData = ve.copy( this.selectedNode.getAttribute( 'mw' ) );
-					mwData.body.extsrc = newWikitext;
-					mwData.attrs = mwData.attrs || {};
-					this.saveDefaultTab( mwData.attrs );
-					this.fragment.changeAttributes( { mw: mwData } );
-				} else {
-					mwData = this.getNewNodeData( newWikitext );
-					this.saveDefaultTab( mwData.attrs );
-					this.fragment.insertContent( [
-						{
-							type: this.constructor.static.modelClasses[ 0 ].static.name,
-							attributes: { mw: mwData }
-						},
-						{ type: '/' + this.constructor.static.modelClasses[ 0 ].static.name }
-					] );
-				}
-
+				this.saveTabs();
 				this.close( { action: 'save' } );
 			} )
 		);
