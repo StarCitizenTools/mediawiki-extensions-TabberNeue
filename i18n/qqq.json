@@ -22,6 +22,7 @@
 	"tabberneue-visualeditor-mwtabberdialog-content": "Field label for the tab content input in Tabber.",
 	"tabberneue-visualeditor-mwtabberdialog-content-placeholder": "Placeholder text shown in the tab content input field of Tabber when it is empty.",
 	"tabberneue-visualeditor-mwtabberdialog-error-empty-label": "Error message when one or more tabs have empty labels and the user tries to save.",
+	"tabberneue-visualeditor-mwtabberdialog-error-invalid-label": "Error message when the user tries to save and one or more tabs have a label with characters that the tabber syntax cannot hold. Do not translate the quoted characters.\n\nParameters:\n* $1 - Labels of the tabs, separated by commas.",
 	"tabberneue-visualeditor-mwtabbertranscludeinspector-title": "Title for the popup to edit <nowiki><tabbertransclude></nowiki> Tabber blocks.",
 	"tabberneue-visualeditor-mwtabbertranscludeinspector-desc": "Description for the popup to edit <nowiki><tabbertransclude></nowiki> Tabber blocks.",
 	"tabberneue-visualeditor-mwtabbertranscludeinspector-addtab": "Button label text for adding a new tab to TabberTransclude.",

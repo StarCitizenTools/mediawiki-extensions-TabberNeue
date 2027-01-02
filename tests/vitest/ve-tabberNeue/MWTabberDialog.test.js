@@ -68,4 +68,53 @@ describe( 've.ui.MWTabberDialog wikitext', () => {
 	it( 'keeps a tab without a label for the user to fix', () => {
 		expect( parse( '|-|no label' ) ).toEqual( [ { label: '', content: 'no label', level: 0 } ] );
 	} );
+
+	describe( 'labels', () => {
+		const input = ( value ) => ( {
+			getValue: () => value,
+			setValidation( validate ) {
+				this.isValid = () => validate( value );
+			}
+		} );
+
+		function isValid( label ) {
+			vi.stubGlobal( 'OO', { ...OO, ui: {
+				...OO.ui,
+				MultilineTextInputWidget: function () {},
+				FieldLayout: function () {}
+			} } );
+			const labelInput = input( label );
+			Dialog.prototype.createTabFields.call( { constructor: Dialog }, { labelInput }, '' );
+			return labelInput.isValid();
+		}
+
+		it.each( [
+			'A', 'a | b', '|--|', 'a|-', '-|a', '<b>', 'a&#61;b'
+		] )( 'takes %s, which stays one tab', ( label ) => {
+			expect( isValid( label ) ).toBe( true );
+			expect( parse( convert( [ { label, content: 'x', level: 0 } ] ) ) )
+				.toEqual( [ { label, content: 'x', level: 0 } ] );
+		} );
+
+		it.each( [
+			'', '  ', 'a=b', '=', 'a|-|b', '</tabber>', 'a</TABBER >', '<span class="x">a</span>'
+		] )( 'refuses "%s"', ( label ) => {
+			expect( isValid( label ) ).toBe( false );
+		} );
+
+		it( 'tells empty labels from labels with forbidden characters', () => {
+			vi.stubGlobal( 'OO', { ...OO, ui: {
+				...OO.ui,
+				msg: ( key, names ) => `${ key.split( '-error-' )[ 1 ] }: ${ names }`
+			} } );
+			const dialog = {
+				tabPanels: [ '', 'ok', 'a=b' ].map( ( label ) => ( { labelInput: input( label ) } ) ),
+				getTabNames: ( indexes ) => indexes.join()
+			};
+			const message = ( invalidTabs ) => Dialog.prototype.getValidationErrorMessage
+				.call( dialog, { invalidTabs } );
+			expect( message( [ 0, 2 ] ) ).toBe( 'empty-label: 0 invalid-label: 2' );
+			expect( message( [ 2 ] ) ).toBe( 'invalid-label: 2' );
+		} );
+	} );
 } );
