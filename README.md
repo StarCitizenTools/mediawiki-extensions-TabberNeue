@@ -56,10 +56,12 @@ Tab content C goes here.
 Tab content D goes here.
 </tabber>
 ```
-The inner tabber runs until the next `|-|`, so nothing in the tab can come after it, and it has no attributes of its own. In `{{#tag:tabber}}`, write `{{!}}--{{!}}`.
+The inner tabber runs until the next `|-|`, so nothing in the tab can come after it, and it has no attributes of its own. Don't start one inside a `<div>` or a table either, because the closing `</div>` or `|}` would become part of the last inner tab. [Parser functions](#with-parser-functions) work in all of these cases.
+
+In `{{#tag:tabber}}`, write `{{!}}--{{!}}`. To show `|--|` at the start of a line as text, write `&#124;--|`, even inside `<nowiki>` or `<pre>`.
 
 #### With parser functions
-For attributes or content after the inner tabber, nested tabbers can be written as parser functions. Instead of the `<tabber/>` tags, they are wrapped with `{{#tag:tabber|}}` and separated by `{{!}}-{{!}}`. It is useful when creating nested tabber.
+For attributes, content after the inner tabber, or an inner tabber inside a `<div>` or a table, nested tabbers can be written as parser functions. Instead of the `<tabber/>` tags, they are wrapped with `{{#tag:tabber|}}` and separated by `{{!}}-{{!}}`. It is useful when creating nested tabber.
 ```
 <tabber>
 |-|First Tab Title=
