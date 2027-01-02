@@ -39,7 +39,7 @@ ve.ce.MWTabberTabNode.static.tagName = 'div';
 
 ve.ce.MWTabberTabNode.prototype.onAttributeChange = function () {
 	if ( this.parent ) {
-		this.parent.renderTabs();
+		this.parent.queueRender();
 	}
 };
 

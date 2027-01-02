@@ -28,7 +28,7 @@ ve.dm.MWTabberTabNode.static.isUnwrappable = false;
 
 ve.dm.MWTabberTabNode.static.defaultAttributes = { label: '' };
 
-ve.dm.MWTabberTabNode.static.parentNodeTypes = [ 'mwTabberEditable', 'mwTabberSubtabs' ];
+ve.dm.MWTabberTabNode.static.parentNodeTypes = [ 'mwTabberEditable' ];
 
 /* Static methods */
 
@@ -48,6 +48,30 @@ ve.dm.MWTabberTabNode.static.describeChange = function ( key, change ) {
 ve.dm.MWTabberTabNode.prototype.canHaveSlugBefore = () => false;
 
 ve.dm.MWTabberTabNode.prototype.canHaveSlugAfter = () => false;
+
+/**
+ * @return {ve.dm.Selection} Where to start editing the tab
+ */
+ve.dm.MWTabberTabNode.prototype.getContentSelection = function () {
+	const doc = this.getDocument();
+	const range = this.getRange();
+	// Not getNearestCursorOffset(), which can be the "Insert paragraph" strip before a list
+	const offset = doc.data.getNearestContentOffset( range.start, 1 );
+	if ( !range.containsOffset( offset ) ) {
+		const node = this.children.find( ( child ) => child.isFocusable() );
+		return node ? new ve.dm.LinearSelection( node.getOuterRange() ) : new ve.dm.NullSelection();
+	}
+	let selection = new ve.dm.LinearSelection( new ve.Range( offset ) );
+	// The cursor cannot be in tables and galleries, only these can be selected
+	for ( let parent = doc.getBranchNodeFromOffset( offset ); parent !== this; parent = parent.getParent() ) {
+		if ( parent instanceof ve.dm.TableNode ) {
+			selection = new ve.dm.TableSelection( parent.getOuterRange(), 0, 0 );
+		} else if ( parent.isFocusable() && !( parent instanceof ve.dm.MWTabberEditableNode ) ) {
+			selection = new ve.dm.LinearSelection( parent.getOuterRange() );
+		}
+	}
+	return selection;
+};
 
 /**
  * VisualEditor content of a tab that can only be edited as wikitext, because
@@ -75,14 +99,15 @@ ve.dm.MWTabberLockedNode.static.matchRdfaTypes = null;
 
 ve.dm.MWTabberLockedNode.static.matchTagNames = [];
 
-ve.dm.MWTabberLockedNode.static.parentNodeTypes = [ 'mwTabberTab' ];
-
 /* Methods */
 
-// Nothing can be added beside it
-ve.dm.MWTabberLockedNode.prototype.canHaveSlugBefore = () => false;
+// Nothing can be added beside it in a tab
+ve.dm.MWTabberLockedNode.prototype.canHaveSlugBefore = function () {
+	return !( this.getParent() instanceof ve.dm.MWTabberTabNode ) &&
+		ve.dm.MWTabberLockedNode.super.prototype.canHaveSlugBefore.call( this );
+};
 
-ve.dm.MWTabberLockedNode.prototype.canHaveSlugAfter = () => false;
+ve.dm.MWTabberLockedNode.prototype.canHaveSlugAfter = ve.dm.MWTabberLockedNode.prototype.canHaveSlugBefore;
 
 /* Registration */
 

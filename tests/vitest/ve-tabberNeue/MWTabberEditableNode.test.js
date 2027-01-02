@@ -9,11 +9,12 @@ describe( 've.dm.MWTabberEditableNode', () => {
 	const tab = ( label, content, attributes = {} ) => [
 		open( 'mwTabberTab', { label, ...attributes } ), ...content, close( 'mwTabberTab' )
 	];
-	const subtabs = ( ...tabs ) => [ open( 'mwTabberSubtabs', { mw: { name: 'tabber', attrs: {}, body: {} } } ), ...tabs.flat(), close( 'mwTabberSubtabs' ) ];
+	const NEW = { name: 'tabber', attrs: {}, body: {} };
 	const tabber = ( mw, ...tabs ) => [
 		open( 'mwTabberEditable', { mw } ), ...tabs.flat(), close( 'mwTabberEditable' )
 	];
-	const locked = [ open( 'mwTabberLocked' ), close( 'mwTabberLocked' ) ];
+	const subtabs = ( ...tabs ) => tabber( NEW, ...tabs );
+	const locked = [ open( 'mwTabberLocked', { id: 'x' } ), close( 'mwTabberLocked' ) ];
 
 	// Does what VisualEditor's converter does for the nodes in these tests
 	function createConverter( isForPreview = false, isFromClipboard = false ) {
@@ -23,20 +24,44 @@ describe( 've.dm.MWTabberEditableNode', () => {
 			getDataFromDomClean: ( panel, wrapper ) => [ wrapper, close( 'mwTabberTab' ) ],
 			getStore: () => ( { value: () => [], hash: () => 'h' } ),
 			getDomSubtreeFromData( data, parent ) {
-				const subtabsStart = data.findIndex( ( { type } ) => type === 'mwTabberSubtabs' );
-				const own = subtabsStart < 0 ? data : data.slice( 0, subtabsStart );
-				parent.append( ...own.filter( ( item ) => typeof item === 'string' ) );
+				parent.append( ...data.filter( ( item ) => typeof item === 'string' ) );
 				parent.normalize();
-				if ( subtabsStart >= 0 ) {
-					parent.append( ...ve.dm.MWTabberSubtabsNode.static.toDomElements(
-						data.slice( subtabsStart ), document, converter
-					) );
-				}
 				data.filter( ( { type } ) => type === 'mwTabber' )
 					.forEach( () => parent.append( document.createElement( 'hr' ) ) );
 			}
 		};
 		return converter;
+	}
+
+	// Applies its operations to an array of data
+	function FakeTransactionBuilder() {
+		const ops = [];
+		const transaction = {
+			apply( data ) {
+				const from = data.slice();
+				const to = [];
+				ops.forEach( ( op ) => op( from, to ) );
+				expect( from ).toHaveLength( 0 );
+				return to;
+			}
+		};
+		this.pushRetain = ( length ) => {
+			ops.push( ( from, to ) => to.push( ...from.splice( 0, length ) ) );
+		};
+		this.pushAttributeChanges = ( attributes ) => {
+			ops.push( ( from ) => {
+				from[ 0 ] = Object.assign( {}, from[ 0 ], { attributes } );
+			} );
+		};
+		this.pushReplacement = ( doc, offset, length, data ) => {
+			transaction.replaced = [ length, data.length ];
+			ops.push( ( from, to ) => {
+				expect( to ).toHaveLength( offset );
+				from.splice( 0, length );
+				to.push( ...data );
+			} );
+		};
+		this.getTransaction = () => transaction;
 	}
 
 	const toDom = ( data, isForPreview ) => Tabber.static.toDomElements(
@@ -57,15 +82,25 @@ describe( 've.dm.MWTabberEditableNode', () => {
 		vi.stubGlobal( 've', {
 			copy: ( value ) => JSON.parse( JSON.stringify( value ) ),
 			msg: ( key, number ) => `Tab ${ number }`,
-			safeDecodeURIComponent: decodeURIComponent,
+			batchPush: ( array, items ) => items.forEach( ( item ) => array.push( item ) ),
+			compare: ( a, b ) => JSON.stringify( a ) === JSON.stringify( b ),
 			getNodeHtml: ( node ) => node.textContent,
 			dm: {
 				BranchNode: Base,
 				FocusableNode: Base,
 				Converter: { static: { renderHtmlAttributeList: () => {} } },
-				modelRegistry: { register: () => {} }
+				modelRegistry: { register: () => {} },
+				nodeFactory: {
+					getDataElement: ( type ) => open(
+						type, ve.copy( Tabber.static.defaultAttributes )
+					)
+				},
+				TransactionBuilder: FakeTransactionBuilder
 			}
 		} );
+		vi.stubGlobal( 'mw', { libs: { ve: {
+			normalizeParsoidResourceName: ( name ) => decodeURIComponent( name ).slice( 2 ).replace( /_/g, ' ' )
+		} } } );
 		await import( DIR + 've.dm.MWTabberEditableNode.js' );
 		Tabber = ve.dm.MWTabberEditableNode;
 	} );
@@ -86,6 +121,41 @@ describe( 've.dm.MWTabberEditableNode', () => {
 		expect( tabs.map( ( { level, element } ) => level + element.attributes.label ) )
 			.toEqual( [ '0A', '1S', '2T', '1U', '0B' ] );
 		expect( Tabber.static.getDataFromTabs( tabs ) ).toEqual( data.slice( 1, -1 ) );
+	} );
+
+	describe( 'newChangeTransaction', () => {
+		const before = text( 'before' );
+		const after = text( 'after' );
+		const old = tabber( NEW,
+			tab( 'A', text( 'a' ) ),
+			tab( 'B', [ ...text( 'b' ), ...subtabs( tab( 'S', text( 's' ) ) ) ] ),
+			tab( 'C', text( 'c' ) )
+		);
+
+		it.each( [
+			[ 'only a label', ( tabs ) => {
+				tabs[ 2 ].element = tab( 'New', [] )[ 0 ];
+			}, [ 0, 0 ] ],
+			[ 'a label, and adds a tab at the end', ( tabs ) => {
+				tabs[ 0 ].element = tab( 'New', [] )[ 0 ];
+				tabs.push( { level: 0, element: tab( 'D', [] )[ 0 ], content: text( 'd' ) } );
+			}, [ 0, 5 ] ],
+			[ 'the order', ( tabs ) => tabs.unshift( tabs.pop() ), [ 22, 22 ] ],
+			[ 'the number of tabs', ( tabs ) => tabs.splice( 0, 1 ), [ 5, 0 ] ]
+		] )( 'changes %s', ( name, change, replaced ) => {
+			const data = [ ...before, ...old, ...after ];
+			const doc = { data: { getLength: () => data.length }, getData: () => old };
+			const range = { start: before.length, end: before.length + old.length };
+			const tabs = Tabber.static.getTabs( old );
+			change( tabs );
+			const newData = tabber(
+				{ ...NEW, attrs: { default: '2' } }, Tabber.static.getDataFromTabs( tabs )
+			);
+
+			const transaction = Tabber.static.newChangeTransaction( doc, range, newData );
+			expect( transaction.apply( data ) ).toEqual( [ ...before, ...newData, ...after ] );
+			expect( transaction.replaced ).toEqual( replaced );
+		} );
 	} );
 
 	it( 'puts a paragraph in a tab without content', () => {
@@ -109,16 +179,6 @@ describe( 've.dm.MWTabberEditableNode', () => {
 			.toEqual( [ 'P', 'S' ] );
 	} );
 
-	it( 'writes subtabs that were pasted outside of a tab as a tabber', () => {
-		const element = ve.dm.MWTabberSubtabsNode.static.toDomElements(
-			subtabs( tab( 'S', text( 's' ) ) ), document, createConverter()
-		)[ 0 ];
-		expect( element.getAttribute( 'typeof' ) ).toBe( 'mw:Extension/tabber' );
-		expect( element.hasAttribute( 'data-mw-tabber-subtabs' ) ).toBe( false );
-		expect( JSON.parse( element.getAttribute( 'data-mw' ) ) )
-			.toEqual( { name: 'tabber', attrs: {}, body: {} } );
-	} );
-
 	it( 'reads pasted HTML with a panel that has no label', () => {
 		const element = document.createElement( 'div' );
 		element.innerHTML = '<div class="tabber__header"><nav class="tabber__tabs">' +
@@ -126,7 +186,23 @@ describe( 've.dm.MWTabberEditableNode', () => {
 			'<div class="tabber__panel" id="a"></div><div class="tabber__panel"></div></div>';
 		const data = Tabber.static.toDataElement( [ element ], createConverter() );
 		expect( data.filter( ( { type } ) => type === 'mwTabberTab' ).map( ( { attributes } ) => attributes ) )
-			.toEqual( [ { label: 'A', labelHtml: null, id: 'a', isLocked: false, isDefault: false } ] );
+			.toEqual( [ { label: 'A', labelHtml: null, id: 'a', isDefault: false } ] );
+	} );
+
+	it( 'reads the subtabs of a tab, and leaves the HTML as it was', () => {
+		const html = ( label, attributes, content ) => `<div${ attributes }>` +
+			`<div class="tabber__header"><nav class="tabber__tabs"><a class="tabber__tab">${ label }</a></nav></div>` +
+			`<div class="tabber__section"><div class="tabber__panel">${ content }</div></div></div>`;
+		const element = document.createElement( 'div' );
+		element.innerHTML = html( 'A', '', `a${ html( 'S', ' data-mw-tabber-subtabs=""', 's' ) }\n` );
+		const before = element.innerHTML;
+		const data = Tabber.static.toDataElement( [ element.firstChild ], createConverter() );
+		expect( data.map( ( { type } ) => type ) ).toEqual( [
+			'mwTabberEditable', 'mwTabberTab',
+			'mwTabberEditable', 'mwTabberTab', '/mwTabberTab', '/mwTabberEditable',
+			'/mwTabberTab', '/mwTabberEditable'
+		] );
+		expect( element.innerHTML ).toBe( before );
 	} );
 
 	it( 'sends the old source only for a tabber that was on the page', () => {
@@ -139,11 +215,12 @@ describe( 've.dm.MWTabberEditableNode', () => {
 	} );
 
 	it.each( [
-		[ 'kept', locked, 'x', true ],
-		[ 'replaced', text( 'new' ), '', false ],
-		[ 'extended', [ ...locked, ...text( 'new' ) ], '', false ]
-	] )( 'identifies a locked tab only if its content was %s', ( name, content, id, isLocked ) => {
-		const panel = toDom( tabber( {}, tab( 'A', content, { id: 'x', isLocked: true } ) ) )
+		[ 'kept', null, locked, 'x', true ],
+		[ 'replaced', null, text( 'new' ), '', false ],
+		[ 'extended', null, [ ...locked, ...text( 'new' ) ], '', false ],
+		[ 'moved into another tab', 'a', locked, 'x', true ]
+	] )( 'finds the source of locked content that was %s', ( name, tabId, content, id, isLocked ) => {
+		const panel = toDom( tabber( {}, tab( 'A', content, { id: tabId } ) ) )
 			.querySelector( '.tabber__panel' );
 		expect( panel.id ).toBe( id );
 		expect( panel.hasAttribute( 'data-mw-tabber-locked' ) ).toBe( isLocked );
@@ -161,11 +238,12 @@ describe( 've.dm.MWTabberEditableNode', () => {
 
 		const [ copy, copiedTab ] = read( true );
 		expect( copy.attributes.mw ).toEqual( { name: 'tabber', attrs: { class: 'c' }, body: {} } );
-		expect( copiedTab.attributes ).toMatchObject( { id: null, isLocked: false } );
+		expect( copiedTab.attributes.id ).toBe( null );
 
-		const [ original, originalTab ] = read( false );
+		const [ original, originalTab, originalContent ] = read( false );
 		expect( original.attributes.mw.body ).toEqual( { extsrc: 'old' } );
-		expect( originalTab.attributes ).toMatchObject( { id: 'a', isLocked: true } );
+		expect( originalTab.attributes.id ).toBe( null );
+		expect( originalContent ).toMatchObject( { type: 'mwTabberLocked', attributes: { id: 'a' } } );
 	} );
 
 	it.each( [
@@ -235,16 +313,17 @@ describe( 've.ui.MWTabberTabsDialog', () => {
 	} );
 
 	it( 'changes only what was edited in the dialog', () => {
-		const panel = ( level, attributes, value ) => ( {
+		const panel = ( level, attributes, value, isDefault = false ) => ( {
 			level,
+			defaultCheckbox: { isSelected: () => isDefault },
 			labelInput: { getValue: () => value },
 			tab: { level: 0, element: { type: 'mwTabberTab', attributes }, content: [ 'x' ] }
 		} );
 		const tabs = Dialog.prototype.getChangedTabs.call( { tabPanels: [
 			panel( 0, { label: 'A', labelHtml: '<i>A</i>', id: 'a', isDefault: true }, 'A' ),
 			panel( 1, { label: 'B', labelHtml: '<i>B</i>', id: 'b' }, ' New ' ),
-			panel( 0, { label: 'C', labelHtml: null, id: 'c' }, 'C' )
-		] }, { default: '2' } );
+			panel( 0, { label: 'C', labelHtml: null, id: 'c' }, 'C', true )
+		] } );
 
 		expect( tabs.map( ( { level, element } ) => ( { level, ...element.attributes } ) ) )
 			.toEqual( [

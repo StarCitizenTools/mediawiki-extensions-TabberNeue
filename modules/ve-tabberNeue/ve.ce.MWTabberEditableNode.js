@@ -51,7 +51,7 @@ ve.ce.MWTabberEditableNode = function VeCeMWTabberEditableNode() {
 	mw.loader.load( 'ext.tabberNeue.init.styles' );
 
 	// Events
-	this.model.connect( this, { splice: 'renderTabs' } );
+	this.model.connect( this, { splice: 'queueRender' } );
 
 	this.renderTabs();
 };
@@ -73,13 +73,22 @@ ve.ce.MWTabberEditableNode.static.primaryCommandName = 'mwTabber';
 /* Methods */
 
 /**
+ * Tabs are added and removed one by one, so this waits for the last of them.
+ */
+ve.ce.MWTabberEditableNode.prototype.queueRender = function () {
+	if ( !this.isRenderQueued ) {
+		this.isRenderQueued = true;
+		Promise.resolve().then( () => {
+			this.isRenderQueued = false;
+			this.renderTabs();
+		} );
+	}
+};
+
+/**
  * Show the labels, and the content of the open tab.
  */
 ve.ce.MWTabberEditableNode.prototype.renderTabs = function () {
-	// The parent constructor adds the children first
-	if ( !this.$tabs ) {
-		return;
-	}
 	if ( !this.children.includes( this.openTab ) ) {
 		this.openTab = this.children[ 0 ];
 	}
@@ -113,35 +122,8 @@ ve.ce.MWTabberEditableNode.prototype.enter = function ( tab ) {
 	this.open( tab );
 
 	const surface = this.getRoot().getSurface();
-	surface.getModel().setSelection( this.getSelectionInTab( tab.getModel() ) );
+	surface.getModel().setSelection( tab.getModel().getContentSelection() );
 	surface.focus();
-};
-
-/**
- * @private
- * @param {ve.dm.MWTabberTabNode} tab
- * @return {ve.dm.Selection}
- */
-ve.ce.MWTabberEditableNode.prototype.getSelectionInTab = function ( tab ) {
-	const doc = tab.getDocument();
-	const range = tab.getRange();
-	// Not getNearestCursorOffset(), which can be the "Insert paragraph" strip before a list
-	const offset = doc.data.getNearestContentOffset( range.start, 1 );
-	if ( range.containsOffset( offset ) ) {
-		let selection = new ve.dm.LinearSelection( new ve.Range( offset ) );
-		// The cursor cannot be in tables and galleries, only these can be selected
-		let parent = doc.getBranchNodeFromOffset( offset );
-		for ( ; parent !== tab; parent = parent.getParent() ) {
-			if ( parent instanceof ve.dm.TableNode ) {
-				selection = new ve.dm.TableSelection( parent.getOuterRange(), 0, 0 );
-			} else if ( parent.isFocusable() && !( parent instanceof ve.dm.MWTabberEditableNode ) ) {
-				selection = new ve.dm.LinearSelection( parent.getOuterRange() );
-			}
-		}
-		return selection;
-	}
-	const node = tab.children.find( ( child ) => child.isFocusable() );
-	return node ? new ve.dm.LinearSelection( node.getOuterRange() ) : new ve.dm.NullSelection();
 };
 
 /**
@@ -167,28 +149,6 @@ ve.ce.MWTabberEditableNode.prototype.onTabKeyDown = function ( e ) {
 	}
 };
 
-/**
- * VisualEditor ContentEditable MWTabberSubtabsNode class.
- *
- * @class
- * @extends ve.ce.MWTabberEditableNode
- *
- * @constructor
- */
-ve.ce.MWTabberSubtabsNode = function VeCeMWTabberSubtabsNode() {
-	// Parent constructor
-	ve.ce.MWTabberSubtabsNode.super.apply( this, arguments );
-};
-
-/* Inheritance */
-
-OO.inheritClass( ve.ce.MWTabberSubtabsNode, ve.ce.MWTabberEditableNode );
-
-/* Static Properties */
-
-ve.ce.MWTabberSubtabsNode.static.name = 'mwTabberSubtabs';
-
 /* Registration */
 
 ve.ce.nodeFactory.register( ve.ce.MWTabberEditableNode );
-ve.ce.nodeFactory.register( ve.ce.MWTabberSubtabsNode );

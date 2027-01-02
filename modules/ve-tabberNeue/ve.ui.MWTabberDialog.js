@@ -102,11 +102,23 @@ ve.ui.MWTabberDialog.prototype.isValidLabel = function ( value ) {
 };
 
 /**
+ * @protected
+ * @param {OO.ui.PanelLayout} tabPanel
+ * @return {OO.ui.FieldLayout}
+ */
+ve.ui.MWTabberDialog.prototype.createLabelField = function ( tabPanel ) {
+	tabPanel.labelInput.setValidation( ( value ) => this.isValidLabel( value, tabPanel ) );
+
+	return new OO.ui.FieldLayout( tabPanel.labelInput, {
+		label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-label' ),
+		align: 'top'
+	} );
+};
+
+/**
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) {
-	tabPanel.labelInput.setValidation( ( value ) => this.isValidLabel( value, tabPanel ) );
-
 	// Content input
 	tabPanel.contentInput = new OO.ui.MultilineTextInputWidget( {
 		value: content || '',
@@ -116,17 +128,12 @@ ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) 
 		placeholder: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-content-placeholder' )
 	} );
 
-	const labelField = new OO.ui.FieldLayout( tabPanel.labelInput, {
-		label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-label' ),
-		align: 'top'
-	} );
-
 	const contentField = new OO.ui.FieldLayout( tabPanel.contentInput, {
 		label: OO.ui.deferMsg( 'tabberneue-visualeditor-mwtabberdialog-content' ),
 		align: 'top'
 	} );
 
-	return [ labelField, contentField ];
+	return [ this.createLabelField( tabPanel ), contentField ];
 };
 
 /**

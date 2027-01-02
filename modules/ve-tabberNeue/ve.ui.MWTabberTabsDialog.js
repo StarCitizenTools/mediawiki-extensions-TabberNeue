@@ -33,8 +33,7 @@ ve.ui.MWTabberTabsDialog.static.modelClasses = [ ve.dm.MWTabberEditableNode ];
 ve.ui.MWTabberTabsDialog.prototype.createTabFields = function ( tabPanel, tab ) {
 	tabPanel.tab = tab || this.getEmptyTabData();
 
-	const [ labelField ] = ve.ui.MWTabberTabsDialog.super.prototype.createTabFields.call( this, tabPanel );
-	return [ labelField, new OO.ui.LabelWidget( {
+	return [ this.createLabelField( tabPanel ), new OO.ui.LabelWidget( {
 		label: OO.ui.deferMsg( 'tabberneue-visualeditor-content-on-page' ),
 		classes: [ 've-ui-mwTabberDialog-help' ]
 	} ) ];
@@ -47,8 +46,9 @@ ve.ui.MWTabberTabsDialog.prototype.createTabFields = function ( tabPanel, tab ) 
  * @inheritdoc
  */
 ve.ui.MWTabberTabsDialog.prototype.isValidLabel = function ( value, tabPanel ) {
-	const { label, id } = tabPanel.tab.element.attributes;
-	return !!id && value.trim() === label ||
+	const { element, content } = tabPanel.tab;
+	return value.trim() === element.attributes.label &&
+		!!ve.dm.MWTabberEditableNode.static.getSourceId( element, content ) ||
 		ve.ui.MWTabberTabsDialog.super.prototype.isValidLabel.call( this, value, tabPanel );
 };
 
@@ -56,7 +56,7 @@ ve.ui.MWTabberTabsDialog.prototype.isValidLabel = function ( value, tabPanel ) {
  * @inheritdoc
  */
 ve.ui.MWTabberTabsDialog.prototype.getEmptyTabData = function () {
-	return { element: { type: 'mwTabberTab', attributes: { label: '' } }, content: [] };
+	return { element: ve.dm.nodeFactory.getDataElement( 'mwTabberTab' ), content: [] };
 };
 
 /**
@@ -87,20 +87,17 @@ ve.ui.MWTabberTabsDialog.prototype.getTabs = function () {
 /**
  * Get the tabs as they are in the dialog now.
  *
- * @param {Object} attrs Attributes of the tag
  * @return {Object[]} For ve.dm.MWTabberEditableNode.static.getDataFromTabs()
  */
-ve.ui.MWTabberTabsDialog.prototype.getChangedTabs = function ( attrs ) {
-	let position = 0;
-
-	return this.tabPanels.map( ( { tab, level, labelInput } ) => {
+ve.ui.MWTabberTabsDialog.prototype.getChangedTabs = function () {
+	return this.tabPanels.map( ( { tab, level, labelInput, defaultCheckbox } ) => {
 		const element = ve.copy( tab.element );
 		const label = labelInput.getValue().trim();
 		if ( label !== element.attributes.label ) {
 			element.attributes.label = label;
 			element.attributes.labelHtml = null;
 		}
-		element.attributes.isDefault = level === 0 && String( ++position ) === attrs.default;
+		element.attributes.isDefault = defaultCheckbox.isSelected();
 		return Object.assign( {}, tab, { level, element } );
 	} );
 };
@@ -109,87 +106,39 @@ ve.ui.MWTabberTabsDialog.prototype.getChangedTabs = function ( attrs ) {
  * @inheritdoc
  */
 ve.ui.MWTabberTabsDialog.prototype.saveTabs = function () {
-	const { getDataFromTabs, name } = ve.dm.MWTabberEditableNode.static;
+	const Tabber = ve.dm.MWTabberEditableNode.static;
 	const surface = this.getFragment().getSurface();
 	const doc = surface.getDocument();
+	const range = this.selectedNode && this.selectedNode.getOuterRange();
 	const item = this.outline.findSelectedItem();
 	const openTab = this.tabPanels.indexOf( item && item.getData() );
-	let start;
 
-	if ( this.selectedNode ) {
-		const range = this.selectedNode.getOuterRange();
-		const data = doc.getData( range );
-		const element = ve.copy( data[ 0 ] );
-		if ( element.type !== name ) {
-			// Subtabs that were pasted outside of a tab are a tabber now
-			element.type = name;
-			delete element.originalDomElementsHash;
-		}
-		element.attributes.mw.attrs = element.attributes.mw.attrs || {};
-		this.saveDefaultTab( element.attributes.mw.attrs );
-		const newData = [
-			element,
-			...getDataFromTabs.call(
-				ve.dm.MWTabberEditableNode.static, this.getChangedTabs( element.attributes.mw.attrs )
-			),
-			{ type: '/' + name }
-		];
-		if ( ve.compare( data, newData ) ) {
-			return;
-		}
-		const builder = new ve.dm.TransactionBuilder();
-		builder.pushRetain( range.start );
-		builder.pushReplacement( doc, range.start, range.getLength(), newData );
-		builder.pushRetain( doc.data.getLength() - range.end );
-		surface.change( builder.getTransaction() );
+	const element = range ?
+		ve.copy( doc.data.getData( range.start ) ) :
+		ve.dm.nodeFactory.getDataElement( Tabber.name );
+	const { mw } = element.attributes;
+	mw.attrs = mw.attrs || {};
+	this.saveDefaultTab( mw.attrs );
+	const data = [
+		element, ...Tabber.getDataFromTabs( this.getChangedTabs() ), { type: '/' + Tabber.name }
+	];
+
+	let start;
+	if ( !range ) {
+		start = this.getFragment().collapseToEnd().insertContent( data )
+			.getSelection().getCoveringRange().start;
+	} else if ( !ve.compare( doc.getData( range ), data ) ) {
+		surface.change( Tabber.newChangeTransaction( doc, range, data ) );
 		start = range.start;
 	} else {
-		const mw = this.getNewNodeData();
-		this.saveDefaultTab( mw.attrs );
-		const fragment = this.getFragment().collapseToEnd();
-		start = fragment.getSelection().getCoveringRange().start;
-		fragment.insertContent( [
-			{ type: name, attributes: { mw } },
-			...getDataFromTabs.call( ve.dm.MWTabberEditableNode.static, this.getChangedTabs( mw.attrs ) ),
-			{ type: '/' + name }
-		] );
-		// Inserting can close a paragraph first
-		while ( start < doc.data.getLength() && doc.data.getType( start ) !== name ) {
-			start++;
-		}
+		return;
 	}
 
-	this.selectTabContent( start, openTab );
-};
-
-/**
- * Put the cursor in the tab that was selected in the dialog.
- *
- * @param {number} start Offset of the tabber
- * @param {number} index
- */
-ve.ui.MWTabberTabsDialog.prototype.selectTabContent = function ( start, index ) {
-	const surface = this.getFragment().getSurface();
-	const { data } = surface.getDocument();
-	let offset = start;
-
-	for ( let count = -1; offset < data.getLength(); offset++ ) {
-		if ( data.getType( offset ) === 'mwTabberTab' && data.isOpenElementData( offset ) && ++count === index ) {
-			break;
-		}
-	}
-	const cursor = data.getNearestContentOffset( offset, 1 );
-	if ( cursor !== -1 ) {
+	const tabs = doc.getNodesByType( 'mwTabberTab', true ).filter( ( tab ) => tab.getOffset() >= start );
+	if ( tabs[ openTab ] ) {
 		// Selected when the dialog closes
-		this.fragment = surface.getLinearFragment( new ve.Range( cursor ) );
+		this.fragment = surface.getFragment( tabs[ openTab ].getContentSelection() );
 	}
-};
-
-/**
- * @inheritdoc
- */
-ve.ui.MWTabberTabsDialog.prototype.getNewNodeData = function () {
-	return ve.dm.MWTabberEditableNode.static.getNewMw();
 };
 
 /* Registration */
