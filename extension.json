@@ -125,7 +125,8 @@
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-label",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-page",
 				"tabberneue-visualeditor-mwtabbertranscludeinspector-error-empty-both",
-				"tabberneue-visualeditor-copy-suffix"
+				"tabberneue-visualeditor-copy-suffix",
+				"tabberneue-visualeditor-default-tab"
 			]
 		},
 		"ext.tabberNeue.icons": {

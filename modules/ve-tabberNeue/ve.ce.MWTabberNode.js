@@ -60,22 +60,20 @@ ve.ce.MWTabberNode.prototype.onSetup = function () {
  * @param {HTMLElement} tabber
  */
 ve.ce.MWTabberNode.prototype.renderHeader = function ( tabber ) {
-	const nestedTabbers = tabber.querySelectorAll( '.tabber__panel:first-child .tabber' );
-	const renderSingleHeader = function ( element ) {
-		const firstTab = element.querySelector( ':scope > .tabber__header > .tabber__tabs > .tabber__tab' );
-		if ( firstTab ) {
-			firstTab.setAttribute( 'aria-selected', 'true' );
+	[ tabber, ...tabber.querySelectorAll( '.tabber' ) ].forEach( ( element ) => {
+		const tabs = element.querySelectorAll( ':scope > .tabber__header > .tabber__tabs > .tabber__tab' );
+		const panels = element.querySelectorAll( ':scope > .tabber__section > .tabber__panel' );
+		const defaultIndex = Array.from( panels ).findIndex(
+			( panel ) => panel.classList.contains( 'tabber__panel--default' )
+		);
+		// Without a marked panel, the first tab is open.
+		const openTab = tabs[ Math.max( 0, defaultIndex ) ];
+		if ( openTab ) {
+			openTab.setAttribute( 'aria-selected', 'true' );
 		}
-	};
+	} );
 
-	if ( nestedTabbers.length > 0 ) {
-		Array.prototype.forEach.call( nestedTabbers, ( nestedTabber ) => {
-			renderSingleHeader( nestedTabber );
-		} );
-	}
-
-	renderSingleHeader( tabber );
-	ve.ce.MWTabberNode.static.lastHeader = tabber.firstElementChild;
+	this.constructor.static.lastHeader = tabber.firstElementChild;
 };
 
 /* Registration */
