@@ -18,6 +18,7 @@ use Wikimedia\Parsoid\Core\ContentMetadataCollectorStringSets;
 use Wikimedia\Parsoid\Core\DOMCompat;
 use Wikimedia\Parsoid\Core\DomSourceRange;
 use Wikimedia\Parsoid\Core\SourceRange;
+use Wikimedia\Parsoid\DOM\Comment;
 use Wikimedia\Parsoid\DOM\Document;
 use Wikimedia\Parsoid\DOM\DocumentFragment;
 use Wikimedia\Parsoid\DOM\Element;
@@ -188,8 +189,11 @@ class TabberDomBuilder {
 			$tabs[] = [
 				'label' => $segment->label,
 				'content' => function () use ( $extApi, $source, $segment, $offset, &$shown, &$locked ) {
+					$wikitext = substr(
+						$source, $segment->contentStart, $segment->contentEnd - $segment->contentStart
+					);
 					$content = $extApi->wikitextToDOM(
-						substr( $source, $segment->contentStart, $segment->contentEnd - $segment->contentStart ),
+						$wikitext,
 						[
 							'srcOffsets' => new SourceRange(
 								$segment->contentStart + $offset, $segment->contentEnd + $offset
@@ -199,12 +203,16 @@ class TabberDomBuilder {
 						true
 					);
 					$shown[] = $segment;
-					$locked[] = !self::prepareForEditing( $content );
+					$locked[] = !self::prepareForEditing( $content ) ||
+						self::getTextWithoutNode( $content, $wikitext, $segment->contentStart + $offset ) !== '';
 					if ( $segment->subtabs !== [] ) {
 						$subtabs = $this->buildFromSegments( $extApi, $source, $segment->subtabs, $offset, [] );
 						DOMCompat::getFirstElementChild( $subtabs )
 							?->setAttribute( TabberDom::SUBTABS_ATTRIBUTE, '' );
-						$content->appendChild( $subtabs );
+						// Empty if none of them has a label
+						if ( $subtabs->hasChildNodes() ) {
+							$content->appendChild( $subtabs );
+						}
 					}
 					return $content;
 				},
@@ -254,6 +262,34 @@ class TabberDomBuilder {
 			}
 		}
 		return $isEditable;
+	}
+
+	/**
+	 * The parts of a tab's source that none of its nodes came from, like a stray
+	 * </li>. Parsoid writes an edited tab node by node, so it would leave these out.
+	 */
+	private static function getTextWithoutNode( DocumentFragment $content, string $source, int $start ): string {
+		foreach ( DOMUtils::childNodes( $content ) as $node ) {
+			if ( $node instanceof Comment ) {
+				$source = preg_replace_callback(
+					'/<!--.*?-->/s',
+					static fn ( array $match ): string => str_repeat( ' ', strlen( $match[0] ) ),
+					$source
+				);
+			}
+			// Parsoid removes the placeholder of a stray tag later on
+			$range = $node instanceof Element && !DOMUtils::hasTypeOf( $node, 'mw:Placeholder/StrippedTag' ) ?
+				TabberDom::getSourceRange( $node ) :
+				null;
+			if ( $range ) {
+				$from = max( 0, $range[0] - $start );
+				$length = min( $range[1] - $start, strlen( $source ) ) - $from;
+				if ( $length > 0 ) {
+					$source = substr_replace( $source, str_repeat( ' ', $length ), $from, $length );
+				}
+			}
+		}
+		return trim( $source );
 	}
 
 	/**

@@ -5,11 +5,8 @@ namespace MediaWiki\Extension\TabberNeue\Parsoid;
 
 use Wikimedia\Parsoid\Core\ClientError;
 use Wikimedia\Parsoid\Core\DOMCompat;
-use Wikimedia\Parsoid\DOM\Comment;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\Ext\DOMDataUtils;
-use Wikimedia\Parsoid\Ext\DOMUtils;
-use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
 
 /**
  * Finds out which tabs of a tabber were edited, for TabberSourceSerializer.
@@ -19,12 +16,10 @@ class TabberDiffer {
 	private const TAG_DATA_KEY = 'TabberNeue';
 
 	/**
-	 * @param ParsoidExtensionAPI $extApi
 	 * @param callable(Element,Element):bool $domDiff Compares the children of two
 	 *  elements, and marks what changed so that Parsoid can copy the rest
 	 */
 	public function __construct(
-		private readonly ParsoidExtensionAPI $extApi,
 		private $domDiff
 	) {
 	}
@@ -102,56 +97,12 @@ class TabberDiffer {
 		TabberDom::detachSubtabs( $originalPanel );
 		$subtabs = TabberDom::detachSubtabs( $panel );
 		$changed = ( $this->domDiff )( $originalPanel, $panel );
-		if ( $changed ) {
-			$this->assertEditable( $originalPanel );
+		if ( $changed && $originalPanel->hasAttribute( TabberDom::LOCKED_ATTRIBUTE ) ) {
+			throw new ClientError( 'TabberNeue: this tab can only be edited as wikitext' );
 		}
 		if ( $subtabs ) {
 			$panel->appendChild( $subtabs );
 		}
 		return $changed;
-	}
-
-	/**
-	 * @throws ClientError
-	 */
-	private function assertEditable( Element $originalPanel ): void {
-		if ( $originalPanel->hasAttribute( TabberDom::LOCKED_ATTRIBUTE ) ) {
-			throw new ClientError( 'TabberNeue: this tab can only be edited as wikitext' );
-		}
-		$range = TabberDom::getSourceRange( $originalPanel );
-		if ( !$range ) {
-			return;
-		}
-		[ $start, $end ] = $range;
-		$source = substr( $this->extApi->getPageConfig()->getPageMainContent(), $start, $end - $start );
-		$lost = self::getTextWithoutNode( $originalPanel, $source, $start );
-		if ( $lost !== '' ) {
-			throw new ClientError( "TabberNeue: editing this tab would lose text: $lost" );
-		}
-	}
-
-	/**
-	 * The parts of a panel's source that none of its nodes came from. Parsoid
-	 * writes an edited tab node by node, so it would leave these out.
-	 */
-	private static function getTextWithoutNode( Element $panel, string $source, int $start ): string {
-		foreach ( DOMUtils::childNodes( $panel ) as $node ) {
-			if ( $node instanceof Comment ) {
-				$source = preg_replace_callback(
-					'/<!--.*?-->/s',
-					static fn ( array $match ): string => str_repeat( ' ', strlen( $match[0] ) ),
-					$source
-				);
-			}
-			$range = $node instanceof Element ? TabberDom::getSourceRange( $node ) : null;
-			if ( $range ) {
-				$from = max( 0, $range[0] - $start );
-				$length = min( $range[1] - $start, strlen( $source ) ) - $from;
-				if ( $length > 0 ) {
-					$source = substr_replace( $source, str_repeat( ' ', $length ), $from, $length );
-				}
-			}
-		}
-		return trim( $source );
 	}
 }

@@ -4,12 +4,15 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\TabberNeue\Parsoid;
 
 use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
+use Wikimedia\Parsoid\Core\DOMCompat;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\Ext\DOMDataUtils;
 use Wikimedia\Parsoid\Ext\DOMUtils;
 
 /**
  * Finds the parts of a tabber in Parsoid's HTML.
+ *
+ * The attributes start with data-mw, which wikitext cannot set.
  */
 class TabberDom {
 
@@ -17,17 +20,17 @@ class TabberDom {
 	 * On tabbers whose tabs can be edited in the HTML, because they can be traced
 	 * back to the page's wikitext. Not on tabbers from templates, for example.
 	 */
-	public const EDITABLE_ATTRIBUTE = 'data-tabber-editable';
+	public const EDITABLE_ATTRIBUTE = 'data-mw-tabber-editable';
 
 	/**
 	 * On the tabber that holds the subtabs of a tab
 	 */
-	public const SUBTABS_ATTRIBUTE = 'data-tabber-subtabs';
+	public const SUBTABS_ATTRIBUTE = 'data-mw-tabber-subtabs';
 
 	/**
 	 * On panels that editors must leave alone, see TabberDomBuilder::prepareForEditing()
 	 */
-	public const LOCKED_ATTRIBUTE = 'data-tabber-locked';
+	public const LOCKED_ATTRIBUTE = 'data-mw-tabber-locked';
 
 	/**
 	 * @return Element[]
@@ -94,6 +97,30 @@ class TabberDom {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Whether there is a <tabber> tag in an element. Not one from a template or
+	 * {{#tag:tabber}}, because these have other wikitext.
+	 */
+	public static function hasTabberTag( Element $element ): bool {
+		$templates = [];
+		foreach ( DOMUtils::childNodes( $element ) as $child ) {
+			if ( !$child instanceof Element ) {
+				continue;
+			}
+			$about = DOMCompat::getAttribute( $child, 'about' );
+			if ( $about !== null && DOMUtils::hasTypeOf( $child, 'mw:Transclusion' ) ) {
+				$templates[$about] = true;
+			}
+			if (
+				!isset( $templates[$about ?? ''] ) &&
+				( DOMUtils::hasTypeOf( $child, 'mw:Extension/tabber' ) || self::hasTabberTag( $child ) )
+			) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

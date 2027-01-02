@@ -4,11 +4,14 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\TabberNeue\Parsoid;
 
 use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
+use MediaWiki\Extension\TabberNeue\Parsing\TabSegmentSplitter;
 use MediaWiki\Extension\TabberNeue\Parsing\TabSourceMap;
 use Wikimedia\Parsoid\Core\ClientError;
+use Wikimedia\Parsoid\DOM\Comment;
 use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\DOM\Node;
 use Wikimedia\Parsoid\DOM\Text;
+use Wikimedia\Parsoid\Ext\DiffUtils;
 use Wikimedia\Parsoid\Ext\DOMUtils;
 use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
 
@@ -24,6 +27,15 @@ use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
  *    the save fails. This also catches what the other rules miss.
  */
 class TabberSourceSerializer {
+
+	/**
+	 * Elements that text can start a line in or after. Not table cells, where it
+	 * comes after a pipe.
+	 */
+	private const BLOCK_ELEMENTS = [
+		'blockquote', 'center', 'dd', 'div', 'dl', 'dt', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'li',
+		'ol', 'p', 'pre', 'table', 'ul',
+	];
 
 	/**
 	 * @param ParsoidExtensionAPI $extApi
@@ -153,7 +165,9 @@ class TabberSourceSerializer {
 
 		if ( !$segment ) {
 			$label = $this->serializeLabel( $labelElement );
-			$content = $this->serializeContent( $panel, false, $level );
+			$content = $panel->hasAttribute( TabberDom::LOCKED_ATTRIBUTE ) ?
+				$this->getLockedContent( $panel ) :
+				$this->serializeContent( $panel, false, $level );
 			$wikitext = self::getSpaceBefore( $label ) . "$label=\n$content\n";
 		} else {
 			$label = $segment->label ?? '';
@@ -190,6 +204,9 @@ class TabberSourceSerializer {
 				$wikitext .= "\n";
 			}
 			$wikitext .= $subWikitext;
+		} elseif ( $segment && TabSourceMap::outline( $source, $segment->subtabs ) === [] ) {
+			// Lines that look like subtabs, but have no label
+			$wikitext .= self::slice( $source, $segment->bodyEnd, $segment->end );
 		}
 		return [ $wikitext, [ $label, $content, $subOutline ] ];
 	}
@@ -209,10 +226,12 @@ class TabberSourceSerializer {
 	 * @throws ClientError
 	 */
 	private function serializeLabel( Element $element ): string {
-		$label = trim( $this->labelsAreWikitext ?
-			$this->extApi->domChildrenToWikitext( $element, ParsoidExtensionAPI::IN_IMG_CAPTION ) :
-			$element->textContent
-		);
+		if ( $this->labelsAreWikitext ) {
+			self::escapeText( $element, true );
+			$label = trim( $this->extApi->domChildrenToWikitext( $element, ParsoidExtensionAPI::IN_IMG_CAPTION ) );
+		} else {
+			$label = trim( $element->textContent );
+		}
 		// The same as forbiddenInLabel in ve.ui.MWTabberDialog.js
 		if ( $label === '' || preg_match( '/[=\r\n]|\|-\||<\/tabber/i', $label ) ) {
 			throw new ClientError( "TabberNeue: a tab cannot have the label \"$label\"" );
@@ -220,7 +239,28 @@ class TabberSourceSerializer {
 		return $label;
 	}
 
+	/**
+	 * A locked tab that was moved to another level, or copied. Parsoid would repeat
+	 * some of its text, so it has to be the source.
+	 *
+	 * @throws ClientError
+	 */
+	private function getLockedContent( Element $panel ): string {
+		$range = TabberDom::getSourceRange( $panel );
+		if ( !$range ) {
+			throw new ClientError( 'TabberNeue: this tab can only be edited as wikitext' );
+		}
+		return self::slice( $this->extApi->getPageConfig()->getPageMainContent(), ...$range );
+	}
+
+	/**
+	 * @throws ClientError
+	 */
 	private function serializeContent( Element $panel, bool $isCompared, int $level ): string {
+		if ( TabberDom::hasTabberTag( $panel ) ) {
+			// The first </tabber> would end both.
+			throw new ClientError( 'TabberNeue: a <tabber> cannot be in a tab of another one' );
+		}
 		self::escapeText( $panel, $isCompared );
 		if ( $isCompared ) {
 			// Only this way does Parsoid copy what was not edited. It is meant for
@@ -241,14 +281,18 @@ class TabberSourceSerializer {
 	 * show as text, but entities work.
 	 */
 	private static function escapeTabberSyntax( string $wikitext, int $level ): string {
+		// Of this tab's subtabs, and of all levels above
+		$subtabMarkerEnd = '-{2,' . ( $level + 2 ) . '}\|' . TabSegmentSplitter::NOT_TABLE_ROW;
 		$wikitext = preg_replace( '#</(?=tabber[\s>])#i', '&lt;/', $wikitext );
 		$wikitext = preg_replace_callback(
 			'#<nowiki>.*?</nowiki>#s',
-			static fn ( array $match ): string => preg_replace( '/\|(?=-+\|)/', '&#124;', $match[0] ),
+			static fn ( array $match ): string => preg_replace(
+				"/\|(?=-\|)|^\|(?=$subtabMarkerEnd)/m", '&#124;', $match[0]
+			),
 			$wikitext
 		);
 		$wikitext = preg_replace( '/\|(?=-\|)/', '|<nowiki/>', $wikitext );
-		return preg_replace( '/^(?=\|-{2,' . ( $level + 2 ) . '}\|)/m', '<nowiki/>', $wikitext );
+		return preg_replace( "/^(?=\|$subtabMarkerEnd)/m", '<nowiki/>', $wikitext );
 	}
 
 	/**
@@ -261,9 +305,7 @@ class TabberSourceSerializer {
 	private static function escapeText( Node $node, bool $isCaption ): void {
 		foreach ( DOMUtils::childNodes( $node ) as $child ) {
 			if ( $child instanceof Text ) {
-				$isLineStart = !$child->previousSibling &&
-					in_array( DOMUtils::nodeName( $node ), [ 'p', 'div' ], true );
-				$lineStart = $isLineStart ? '(?:^|(?<=\n))' : '(?<=\n)';
+				$lineStart = self::isAtLineStart( $child ) ? '(?:^|(?<=\n))' : '(?<=\n)';
 				self::wrapInNowiki( $child, $isCaption ? "<!--|{$lineStart}[ \\t]*[*#:;]" : '<!--' );
 			} elseif (
 				$child instanceof Element && !$child->hasAttribute( 'about' ) &&
@@ -272,6 +314,28 @@ class TabberSourceSerializer {
 				self::escapeText( $child, $isCaption );
 			}
 		}
+	}
+
+	/**
+	 * Whether text can come first in a line of wikitext, or right after the
+	 * character of a list item
+	 */
+	private static function isAtLineStart( Element|Text $node ): bool {
+		$previous = $node->previousSibling;
+		while ( $previous && ( $previous instanceof Comment || DiffUtils::isDiffMarker( $previous ) ) ) {
+			$previous = $previous->previousSibling;
+		}
+		if ( $previous ) {
+			return in_array( DOMUtils::nodeName( $previous ), self::BLOCK_ELEMENTS, true );
+		}
+		$parent = $node->parentNode;
+		// Parsoid puts text in lists in spans, to compare it
+		if ( !$parent instanceof Element ) {
+			return false;
+		}
+		return $parent->hasAttribute( 'data-mw-selser-wrapper' ) ?
+			self::isAtLineStart( $parent ) :
+			in_array( DOMUtils::nodeName( $parent ), self::BLOCK_ELEMENTS, true );
 	}
 
 	private static function wrapInNowiki( Text $text, string $pattern ): void {

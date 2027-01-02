@@ -145,7 +145,7 @@ class TabberEditingTest extends PageParsingTestCase {
 	public function testMakesANewTabber(): void {
 		$wikitext = $this->edit( "Top\n\nEnd", static function ( Document $doc ) {
 			DOMCompat::getBody( $doc )->appendChild( DOMUtils::parseHTMLToFragment( $doc,
-				'<div class="tabber" typeof="mw:Extension/tabber" data-tabber-editable=""' .
+				'<div class="tabber" typeof="mw:Extension/tabber" data-mw-tabber-editable=""' .
 				' data-mw=\'{"name":"tabber","attrs":{},"body":{}}\'><header class="tabber__header">' .
 				'<nav class="tabber__tabs"><a class="tabber__tab">A</a><a class="tabber__tab">B</a></nav></header>' .
 				'<div class="tabber__section"><div class="tabber__panel"><p>x</p></div>' .
@@ -208,7 +208,7 @@ class TabberEditingTest extends PageParsingTestCase {
 			'end of text' => $append( '.tabber__panel p' ),
 			'cell' => $append( '.tabber__panel td + td' ),
 			'list item' => $append( '.tabber__panel li' ),
-			'subtab' => $append( '[data-tabber-subtabs] p' ),
+			'subtab' => $append( '[data-mw-tabber-subtabs] p' ),
 			'split by markup' => static function ( Document $doc ) use ( $attack ) {
 				$p = DOMCompat::querySelector( $doc, '.tabber__panel p' );
 				DOMCompat::replaceChildren( $p, $attack[0] );
@@ -265,7 +265,7 @@ class TabberEditingTest extends PageParsingTestCase {
 	}
 
 	public static function provideOddLabels(): iterable {
-		foreach ( [ '| a', '-| a', 'a|-', 'a | b', '|--|', '<b>x</b>', "''x''", '{{x}}', '日本' ] as $label ) {
+		foreach ( [ '| a', '-| a', 'a|-', 'a | b', '|--|', '<b>x</b>', "''x''", '{{x}}', '日本', '<!-- x' ] as $label ) {
 			yield $label => [ $label ];
 		}
 	}
@@ -293,9 +293,22 @@ class TabberEditingTest extends PageParsingTestCase {
 			$this->edit( $wikitext, fn ( Document $doc ) => $this->type( $this->getPanel( $doc, 1 ), 'b', 'NEW' ) )
 		);
 
-		$this->assertTrue( $this->getPanel( $this->toDom( $wikitext ), 0 )->hasAttribute( 'data-tabber-locked' ) );
+		$this->assertTrue( $this->getPanel( $this->toDom( $wikitext ), 0 )->hasAttribute( 'data-mw-tabber-locked' ) );
 		$this->expectException( ClientError::class );
 		$this->edit( $wikitext, fn ( Document $doc ) => $this->type( $this->getPanel( $doc, 0 ), 'tail', 'NEW' ) );
+	}
+
+	public function testKeepsLockedTabsWhenTheTabberWasNotCompared(): void {
+		$locked = [ "</li>x", "{|\n|-\nloose\n|}" ];
+		$wikitext = $this->edit(
+			"<tabber>\n|-|A=$locked[0]\n|-|B=b\n|-|C=$locked[1]\n</tabber>",
+			function ( Document $doc ) {
+				$this->type( $this->getPanel( $doc, 1 ), 'b', 'NEW' );
+				$tabber = DOMCompat::querySelector( $doc, '.tabber' );
+				$tabber->parentNode->insertBefore( $doc->createElement( 'p' ), $tabber )->textContent = 'Added';
+			}
+		);
+		$this->assertStringContainsString( "|-|A=$locked[0]\n|-|B=bNEW\n|-|C=$locked[1]\n", $wikitext );
 	}
 
 	public static function provideNotEditable(): iterable {
@@ -319,7 +332,7 @@ class TabberEditingTest extends PageParsingTestCase {
 		$this->overrideConfigValue( 'TabberNeueParseTabName', true );
 		$this->createTemplates();
 
-		$this->assertNull( DOMCompat::querySelector( $this->toDom( $wikitext ), '[data-tabber-editable]' ) );
+		$this->assertNull( DOMCompat::querySelector( $this->toDom( $wikitext ), '[data-mw-tabber-editable]' ) );
 		$this->assertSame(
 			"$wikitext\n\nendNEW",
 			$this->edit( "$wikitext\n\nend", function ( Document $doc ) {
@@ -371,6 +384,136 @@ class TabberEditingTest extends PageParsingTestCase {
 		$this->assertSame(
 			"<tabber>\n|-|A=\naNEW\n|-|B=\n* b\n</tabber>", trim( $this->toWikitext( $doc, null ) )
 		);
+	}
+
+	public static function provideUneditedSource(): iterable {
+		yield 'subtab lines that make no subtab' => [ "a\n|--|TODO text\n|--|more" ];
+		yield 'table row that looks like a subtab marker' => [ "{|\n|a\n|--||x\n|b\n|}\n\ntail" ];
+	}
+
+	/**
+	 * @dataProvider provideUneditedSource
+	 */
+	public function testKeepsSourceThatIsNoTab( string $content ): void {
+		$wikitext = "<tabber>\n|-|A=$content\n|-|B=b\n</tabber>";
+
+		$this->assertSame(
+			str_replace( 'B=b', 'B=bNEW', $wikitext ),
+			$this->edit( $wikitext, function ( Document $doc ) {
+				$this->type( DOMCompat::querySelector( $doc, '#tabber-B' ), 'b', 'NEW' );
+			} )
+		);
+		if ( str_ends_with( $content, 'tail' ) ) {
+			$this->assertSame(
+				str_replace( 'tail', 'tailNEW', $wikitext ),
+				$this->edit( $wikitext, function ( Document $doc ) {
+					$this->type( $this->getPanel( $doc, 0 ), 'tail', 'NEW' );
+				} )
+			);
+		}
+	}
+
+	public static function provideOpenMarkup(): iterable {
+		yield 'comment' => [ "a\n<!--\n|--|Draft=secret\n-->" ];
+		yield 'nowiki' => [ "a\n<nowiki>\n|--|S=s\n</nowiki>" ];
+		yield 'element' => [ "a\n<div class=\"x\">\n|--|S=s\n</div>" ];
+		yield 'table' => [ "{|\n| a\n|--|S=s\n|}" ];
+		yield 'template' => [ "{{Editing inline|\n|--|S=s\n}}" ];
+	}
+
+	/**
+	 * Markup that is open where the subtabs start can hide them, or go around them.
+	 *
+	 * @dataProvider provideOpenMarkup
+	 */
+	public function testSubtabsInOpenMarkupAreNotEditable( string $content ): void {
+		$this->createTemplates();
+		$wikitext = "<tabber>\n|-|A=$content\n</tabber>";
+
+		$this->assertNull( DOMCompat::querySelector( $this->toDom( $wikitext ), '[data-mw-tabber-editable]' ) );
+		$this->assertSame(
+			$this->getTabIds( $this->parseToHtml( $wikitext, false ) ),
+			$this->getTabIds( $this->parseToHtml( $wikitext ) )
+		);
+	}
+
+	public function testRefusesATabberInATab(): void {
+		$this->expectException( ClientError::class );
+		$this->edit( "<tabber>\n|-|A=a\n</tabber>\n\n<tabber>\n|-|X=x\n</tabber>", function ( Document $doc ) {
+			$tabber = [ ...DOMCompat::querySelectorAll( $doc, '.tabber' ) ][1];
+			$this->getPanel( $doc, 0 )->appendChild( $tabber->cloneNode( true ) );
+		} );
+	}
+
+	public function testEscapesTextThatWouldStartAList(): void {
+		$wikitext = "<tabber>\n|-|A=foo\n|-|B=''x''foo\n|-|C=\n* foo\n</tabber>";
+		foreach ( [ '# ', '* ', ': ', '; ', '*' ] as $start ) {
+			$result = $this->edit( $wikitext, function ( Document $doc ) use ( $start ) {
+				foreach ( [ 'p', 'p', 'li' ] as $i => $name ) {
+					$element = DOMCompat::querySelector( $this->getPanel( $doc, $i ), $name );
+					DOMCompat::replaceChildren( $element, "{$start}foo" );
+				}
+			} );
+			$html = $this->parseToHtml( $result );
+			$this->assertCount( 1, $this->querySelectorAll( $html, 'li, dd, dt' ), $result );
+			$this->assertSame(
+				array_fill( 0, 3, "{$start}foo" ),
+				array_map(
+					static fn ( $panel ) => trim( $panel->textContent ),
+					$this->querySelectorAll( $html, '.tabber__panel' )
+				),
+				$result
+			);
+		}
+	}
+
+	/**
+	 * @dataProvider provideOddLabels
+	 */
+	public function testEscapesOddLabelsIfTheyAreWikitext( string $label ): void {
+		$this->overrideConfigValue( 'TabberNeueParseTabName', true );
+		$this->testWritesOddLabels( $label );
+	}
+
+	public function testWritesANewTabberWithoutABody(): void {
+		$result = $this->edit( "<tabber>\n|-|A=a\n</tabber>", static function ( Document $doc ) {
+			$tabber = DOMCompat::querySelector( $doc, '.tabber' );
+			$tabber->setAttribute( 'data-mw', '{"name":"tabber","attrs":{}}' );
+			$tabber->removeAttribute( 'data-parsoid' );
+		} );
+		$this->assertStringStartsWith( "<tabber>\n|-|A=", $result );
+	}
+
+	public function testKeepsTheSourceOfALockedTabThatIsMoved(): void {
+		$locked = "{|\n|-\nloose\n|}";
+		$result = $this->edit( "<tabber>\n|-|A=a\n|--|S=$locked\n|--|T=t\n</tabber>", function ( Document $doc ) {
+			$label = $this->getLabel( $doc, 1 );
+			$panel = $this->getPanel( $doc, 1 );
+			$this->getLabel( $doc, 0 )->parentNode->appendChild( $label );
+			$this->getPanel( $doc, 0 )->parentNode->appendChild( $panel );
+		} );
+		$this->assertSame( "<tabber>\n|-|A=a\n|--|T=t\n|-|S=\n$locked\n</tabber>", $result );
+	}
+
+	public function testWikitextCannotMarkATabberAsEditable(): void {
+		$this->overrideConfigValue( 'TabberNeueParseTabName', true );
+		foreach ( [ 'data-tabber-editable', 'data-mw-tabber-editable' ] as $attribute ) {
+			$wikitext = "<tabber $attribute=\"1\">\n|-|[[Category:X]]=a\n|-|B=b\n</tabber>\n\nend";
+			$result = $this->edit( $wikitext, function ( Document $doc ) {
+				$this->type( $this->getPanel( $doc, 0 ), 'b', 'NEW' );
+				$this->type( DOMCompat::getBody( $doc ), 'end', 'NEW' );
+			} );
+			$this->assertStringContainsString( '[[Category:X]]=a', $result );
+		}
+		foreach ( [ 'data-tabber-subtabs', 'data-mw-tabber-subtabs' ] as $attribute ) {
+			$wikitext = "<tabber>\n|-|A=a\n<div $attribute=\"1\">inner</div>\n</tabber>";
+			$this->assertSame(
+				str_replace( 'inner', 'innerNEW', $wikitext ),
+				$this->edit( $wikitext, function ( Document $doc ) {
+					$this->type( $this->getPanel( $doc, 0 ), 'inner', 'NEW' );
+				} )
+			);
+		}
 	}
 
 	private function createTemplates(): void {

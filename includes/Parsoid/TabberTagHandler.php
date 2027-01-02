@@ -11,6 +11,7 @@ use Wikimedia\Parsoid\DOM\Element;
 use Wikimedia\Parsoid\Ext\DOMDataUtils;
 use Wikimedia\Parsoid\Ext\ExtensionTagHandler;
 use Wikimedia\Parsoid\Ext\ParsoidExtensionAPI;
+use Wikimedia\Parsoid\NodeData\DataMwBody;
 
 /**
  * Renders <tabber> in Parsoid, and writes tabs that were edited in the HTML back
@@ -55,6 +56,9 @@ class TabberTagHandler extends ExtensionTagHandler {
 		if ( substr( $page, $range->innerStart(), $range->innerLength() ) !== $src ) {
 			return null;
 		}
+		if ( TabSourceMap::hasMarkupAroundSubtabs( $src ) ) {
+			return null;
+		}
 		// They only differ for markers in odd places, like in the label of a subtab.
 		return TabSourceMap::outline( $src ) === $this->getOutline( $src ) ? $range->innerStart() : null;
 	}
@@ -90,7 +94,7 @@ class TabberTagHandler extends ExtensionTagHandler {
 	): bool {
 		return $origNode->hasAttribute( TabberDom::EDITABLE_ATTRIBUTE ) &&
 			$editedNode->hasAttribute( TabberDom::EDITABLE_ATTRIBUTE ) &&
-			( new TabberDiffer( $extApi, $domDiff ) )->diff( $origNode, $editedNode );
+			( new TabberDiffer( $domDiff ) )->diff( $origNode, $editedNode );
 	}
 
 	/**
@@ -106,11 +110,14 @@ class TabberTagHandler extends ExtensionTagHandler {
 			return false;
 		}
 		[ $startTag, $source, $offset ] = $this->getPageSource( $extApi, $node ) ?? [ null, null, 0 ];
-		$extsrc = DOMDataUtils::getDataMw( $node )->body->extsrc ?? null;
+		$dataMw = DOMDataUtils::getDataMw( $node );
+		$extsrc = $dataMw->body->extsrc ?? null;
 		if ( $extsrc !== null && $extsrc !== $source ) {
 			return false;
 		}
 		if ( $startTag === null || !( $wrapperUnmodified || self::hasSameAttributes( $node, $startTag ) ) ) {
+			// Without a body, the tag would be self-closed.
+			$dataMw->body ??= new DataMwBody;
 			$startTag = $extApi->extStartTagToWikitext( $node );
 		}
 		$serializer = new TabberSourceSerializer( $extApi, $this->builder->areLabelsWikitext() );

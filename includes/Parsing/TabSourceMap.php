@@ -14,6 +14,8 @@ use MediaWiki\Extension\TabberNeue\DataModel\TabSourceSegment;
  */
 class TabSourceMap {
 
+	private const VOID_ELEMENTS = [ 'br', 'hr', 'img', 'link', 'meta', 'wbr' ];
+
 	/**
 	 * @return TabSourceSegment[] In order, and with the segments that make no tab
 	 */
@@ -47,6 +49,48 @@ class TabSourceMap {
 			}
 		}
 		return $tabs;
+	}
+
+	/**
+	 * Whether markup in the text of a tab is still open where its subtabs start,
+	 * like a comment or a <div>. The subtabs are then hidden or inside of it, so
+	 * the two cannot be parsed one by one. This can be true by mistake.
+	 *
+	 * @param string $source
+	 * @param ?TabSourceSegment[] $segments
+	 */
+	public static function hasMarkupAroundSubtabs( string $source, ?array $segments = null ): bool {
+		foreach ( $segments ?? self::split( $source ) as $segment ) {
+			$text = substr( $source, $segment->bodyStart, $segment->bodyEnd - $segment->bodyStart );
+			if ( $segment->subtabs !== [] && (
+				self::hasOpenMarkup( $text ) ||
+				self::hasMarkupAroundSubtabs( $source, $segment->subtabs )
+			) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static function hasOpenMarkup( string $text ): bool {
+		$text = preg_replace( [ '/<!--.*?-->/s', '#<nowiki\s*>.*?</nowiki\s*>#si' ], '', $text );
+		if (
+			str_contains( $text, '<!--' ) ||
+			substr_count( $text, '{{' ) !== substr_count( $text, '}}' ) ||
+			substr_count( $text, '[[' ) !== substr_count( $text, ']]' ) ||
+			preg_match_all( '/^[\s:]*\{\|/m', $text ) !== preg_match_all( '/^\s*\|\}/m', $text )
+		) {
+			return true;
+		}
+		$open = [];
+		preg_match_all( '#<(/?)([a-z][a-z0-9]*)\b[^<>]*?(/?)>#i', $text, $tags, PREG_SET_ORDER );
+		foreach ( $tags as [ , $isEnd, $name, $isSelfClosed ] ) {
+			$name = strtolower( $name );
+			if ( $isSelfClosed === '' && !in_array( $name, self::VOID_ELEMENTS, true ) ) {
+				$open[$name] = ( $open[$name] ?? 0 ) + ( $isEnd === '' ? 1 : -1 );
+			}
+		}
+		return array_filter( $open ) !== [];
 	}
 
 	/**
