@@ -11,38 +11,110 @@
 	max-width: none;
 }
 
-.ve-ui-mwTabberDialog-stickyHeader {
-	position: sticky;
-	top: 0;
-	z-index: @z-index-toolbar;
+.ve-ui-mwTabberDialog-content {
 	display: flex;
-	align-items: center;
-	padding-inline: @spacing-100 - 6px @spacing-100;
-	background: @background-color-neutral;
-	border-bottom: @border-subtle;
+}
 
-	> .oo-ui-buttonElement {
-		margin-top: 4px; /* Align with tab label */
+.ve-ui-mwTabberDialog-outlinePane {
+	display: flex;
+	flex: 0 0 250px;
+	flex-direction: column;
+	min-height: 0;
+	border-inline-end: @border-subtle;
+}
+
+.ve-ui-mwTabberDialog-addTab {
+	padding: @spacing-25 6px;
+	border-top: @border-subtle;
+}
+
+.ve-ui-mwTabberDialog-tabContainer {
+	flex: 1;
+	min-width: 0;
+	padding: @spacing-75 @spacing-100 @spacing-100;
+	overflow-y: auto;
+}
+
+.ve-ui-mwTabberOutlineWidget {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	user-select: none;
+
+	/* OOUI draws this as an inset shadow, which the background of the rows covers */
+	&.oo-ui-selectWidget:focus {
+		outline: 2px solid @border-color-progressive--focus;
+		outline-offset: -2px;
+		box-shadow: none;
+	}
+
+	&-dragging {
+		cursor: grabbing;
+	}
+
+	&-dropLine {
+		position: absolute;
+		inset-inline: calc( @spacing-75 + var( --ve-ui-mwTabber-indent ) ) @spacing-75;
+		height: 2px;
+		margin-top: -1px;
+		pointer-events: none;
+		background: @background-color-progressive;
 	}
 }
 
-.ve-ui-mwTabberDialog-tabSelectWrapper {
-	flex: 1;
-	min-width: 0;
-	overflow: auto hidden;
-	scroll-behavior: smooth;
-	scrollbar-width: thin;
+.ve-ui-mwTabberOutlineOptionWidget.oo-ui-outlineOptionWidget {
+	/* Keeps the rows below the focus outline of the list */
+	position: static;
+	display: flex;
+	align-items: center;
+	padding-inline: calc( @spacing-75 + var( --ve-ui-mwTabber-indent ) ) @spacing-75;
+
+	.ve-ui-mwTabberOutlineOptionWidget-handle {
+		flex: none;
+		margin-inline-start: @spacing-50;
+		touch-action: none;
+		cursor: grab;
+	}
+
+	/* A mouse can drag the whole row, so the handle is only a hint there */
+	&.oo-ui-widget-enabled:not( :hover ) .ve-ui-mwTabberOutlineOptionWidget-handle {
+		opacity: 0;
+
+		@media ( any-pointer: coarse ) {
+			opacity: @opacity-icon-subtle;
+		}
+	}
+
+	&.oo-ui-widget-enabled:hover .ve-ui-mwTabberOutlineOptionWidget-handle {
+		opacity: @opacity-icon-subtle;
+	}
+
+	.oo-ui-labelElement-label {
+		flex: 1;
+	}
 }
 
-.ve-ui-mwTabberDialog-tabSelect {
-	white-space: nowrap;
+.ve-ui-mwTabberOutlineOptionWidget-dragged {
+	opacity: 0.5;
 }
 
-.ve-ui-mwTabberDialog-tabOption {
-	flex-shrink: 0;
-	max-width: 200px;
-	overflow: hidden;
-	text-overflow: ellipsis;
+/* Too narrow for two columns */
+@media ( max-width: @max-width-breakpoint-mobile ) {
+	.ve-ui-mwTabberDialog-content {
+		flex-direction: column;
+	}
+
+	.ve-ui-mwTabberDialog-outlinePane {
+		flex: 0 0 auto;
+		max-height: 40%;
+		border-inline-end: 0;
+		border-bottom: @border-subtle;
+	}
+}
+
+.ve-ui-mwTabberDialog-addSubtab {
+	margin-top: @spacing-100;
 }
 
 .ve-ui-mwTabberDialog-tabPanel-header {

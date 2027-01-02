@@ -27,6 +27,14 @@ ve.ui.MWTabberDialog.static.title =
 
 ve.ui.MWTabberDialog.static.modelClasses = [ ve.dm.MWTabberNode ];
 
+ve.ui.MWTabberDialog.static.maxLevel = ve.ui.MWTabberTree.MAX_LEVEL;
+
+/**
+ * What makes a marker a table row if it follows right after it, the same as
+ * NOT_TABLE_ROW in TabSegmentSplitter.php.
+ */
+ve.ui.MWTabberDialog.static.tableRow = ':?-*:?\\|';
+
 /* Methods */
 
 /**
@@ -55,8 +63,6 @@ ve.ui.MWTabberDialog.prototype.getLabelPlaceholder = function () {
  */
 ve.ui.MWTabberDialog.prototype.getActionButtonConfig = function () {
 	return {
-		moveLeft: 'tabberneue-visualeditor-mwtabberdialog-moveleft',
-		moveRight: 'tabberneue-visualeditor-mwtabberdialog-moveright',
 		duplicate: 'tabberneue-visualeditor-mwtabberdialog-duplicate',
 		remove: 'tabberneue-visualeditor-mwtabberdialog-removetab'
 	};
@@ -92,16 +98,23 @@ ve.ui.MWTabberDialog.prototype.createTabFields = function ( tabPanel, content ) 
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.parseTabsFromWikitext = function ( wikitext ) {
+	return wikitext ? this.parseTabParts( wikitext.split( '|-|' ), 0 ) : [];
+};
+
+/**
+ * Parse the tabs of one level, each followed by its subtabs. This has to find
+ * the same subtabs as TabSegmentSplitter::nestSubtabs() in PHP.
+ *
+ * @param {string[]} parts Wikitext of each tab, without the marker before it
+ * @param {number} level
+ * @return {Object[]} Tabs with their `label`, `content` and `level`
+ */
+ve.ui.MWTabberDialog.prototype.parseTabParts = function ( parts, level ) {
 	const tabs = [];
+	// The same as in PHP: only at the start of a line, and not if it is a table row.
+	const subtabMarker = new RegExp( '^\\|-{' + ( level + 2 ) + '}\\|(?!' + this.constructor.static.tableRow + ')', 'm' );
 
-	if ( !wikitext ) {
-		return tabs;
-	}
-
-	// Split by tab separator |-|
-	const tabParts = wikitext.split( '|-|' );
-
-	tabParts.forEach( ( part ) => {
+	parts.forEach( ( part ) => {
 		const trimmedPart = part.trim();
 		if ( !trimmedPart ) {
 			return;
@@ -109,16 +122,22 @@ ve.ui.MWTabberDialog.prototype.parseTabsFromWikitext = function ( wikitext ) {
 
 		// Find the first = sign to split label and content
 		const equalSignIndex = trimmedPart.indexOf( '=' );
-
-		if ( equalSignIndex !== -1 ) {
-			const label = trimmedPart.slice( 0, Math.max( 0, equalSignIndex ) ).trim();
-			const content = trimmedPart.slice( Math.max( 0, equalSignIndex + 1 ) ).trim();
-
-			tabs.push( { label, content } );
-		} else {
+		if ( equalSignIndex === -1 ) {
 			// Preserve malformed tabs as content-only to avoid data loss
-			tabs.push( { label: '', content: trimmedPart } );
+			tabs.push( { label: '', content: trimmedPart, level } );
+			return;
 		}
+
+		const label = trimmedPart.slice( 0, equalSignIndex ).trim();
+		const content = trimmedPart.slice( equalSignIndex + 1 );
+		const [ ownContent, ...subtabs ] = level < this.constructor.static.maxLevel ?
+			content.split( subtabMarker ) :
+			[ content ];
+
+		tabs.push(
+			{ label, content: ownContent.trim(), level },
+			...this.parseTabParts( subtabs, level + 1 )
+		);
 	} );
 
 	return tabs;
@@ -129,6 +148,7 @@ ve.ui.MWTabberDialog.prototype.parseTabsFromWikitext = function ( wikitext ) {
  */
 ve.ui.MWTabberDialog.prototype.convertTabsToWikitext = function () {
 	const wikitextParts = [];
+	const tableRow = new RegExp( '^' + this.constructor.static.tableRow );
 
 	this.tabPanels.forEach( ( tabPanel ) => {
 		const label = tabPanel.labelInput.getValue().trim();
@@ -138,7 +158,10 @@ ve.ui.MWTabberDialog.prototype.convertTabsToWikitext = function () {
 		// valid and supported by the parser). Requiring content here silently
 		// dropped tabs whose label was filled but content left blank (#315).
 		if ( label ) {
-			wikitextParts.push( '|-|' + label + ' =\n' + content );
+			const marker = '|' + '-'.repeat( tabPanel.level + 1 ) + '|';
+			// Right after the marker, this start of a label would make it a table row
+			const space = tabPanel.level > 0 && tableRow.test( label ) ? ' ' : '';
+			wikitextParts.push( marker + space + label + ' =\n' + content );
 		}
 	} );
 
@@ -163,7 +186,7 @@ ve.ui.MWTabberDialog.prototype.getEmptyTabData = function () {
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.createTabPanelFromData = function ( data ) {
-	return this.createTabPanel( data.label, data.content );
+	return this.createTabPanel( data.label, data.content, data.level );
 };
 
 /**
@@ -181,7 +204,7 @@ ve.ui.MWTabberDialog.prototype.validateAllTabs = function () {
 			},
 			() => {
 				tabPanel.labelInput.setValidityFlag( false );
-				invalidTabs.push( index + 1 );
+				invalidTabs.push( index );
 			}
 		);
 		promises.push( promise );
@@ -203,7 +226,7 @@ ve.ui.MWTabberDialog.prototype.validateAllTabs = function () {
 ve.ui.MWTabberDialog.prototype.getValidationErrorMessage = function ( result ) {
 	return OO.ui.msg(
 		'tabberneue-visualeditor-mwtabberdialog-error-empty-label',
-		result.invalidTabs.join( ', ' )
+		this.getTabNames( result.invalidTabs )
 	);
 };
 
@@ -211,11 +234,10 @@ ve.ui.MWTabberDialog.prototype.getValidationErrorMessage = function ( result ) {
  * @inheritdoc
  */
 ve.ui.MWTabberDialog.prototype.focusFirstInvalidTab = function ( result ) {
-	const firstInvalidIndex = result.invalidTabs[ 0 ] - 1;
+	const firstInvalidIndex = result.invalidTabs[ 0 ];
 	if ( this.tabPanels[ firstInvalidIndex ] ) {
 		const tabPanel = this.tabPanels[ firstInvalidIndex ];
-		this.tabSelectWidget.selectItem( tabPanel.tabOption );
-		this.tabContainer.setItem( tabPanel.panel );
+		this.selectTab( tabPanel );
 		tabPanel.labelInput.focus();
 	}
 };

@@ -92,6 +92,14 @@ describe( 've.ui.MWTabberBaseDialog default tab', () => {
 		expect( open( [ 'A', 'B' ], value ).save() ).toBe( value );
 	} );
 
+	it( 'does not count subtabs', () => {
+		const { dialog, save } = open( [ 'A', 'A1', 'B' ], undefined );
+		dialog.tabPanels[ 1 ].level = 1;
+		dialog.loadDefaultTab( { default: '2' } );
+		expect( dialog.tabPanels[ 2 ].defaultCheckbox.isSelected() ).toBe( true );
+		expect( save() ).toBe( '2' );
+	} );
+
 	it( 'adds no attribute to a tabber without one', () => {
 		expect( open( [ 'A', 'B' ] ).save() ).toBeUndefined();
 	} );

@@ -223,4 +223,39 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 		$this->assertSame( 'Page', $result[0]->pageName );
 		$this->assertSame( 'Label|with|pipes', $result[0]->rawLabel );
 	}
+
+	/**
+	 * The VisualEditor dialog splits the wikitext too. MWTabberDialog.test.js
+	 * checks the same examples in JavaScript.
+	 *
+	 * @covers ::splitTabber
+	 * @dataProvider provideSharedExamples
+	 */
+	public function testSplitTabberFindsSameTabsAsVisualEditor( string $wikitext, array $tabs ): void {
+		$this->assertSame( $tabs, $this->flatten( $wikitext ) );
+	}
+
+	public static function provideSharedExamples(): iterable {
+		$json = file_get_contents( __DIR__ . '/../../../fixtures/subtabs.json' );
+		foreach ( json_decode( $json, true ) as $example ) {
+			yield $example['name'] => [ $example['wikitext'], $example['tabs'] ];
+		}
+	}
+
+	private function flatten( string $wikitext, int $level = 0 ): array {
+		$tabs = [];
+		foreach ( $this->splitter->splitTabber( $wikitext ) as $segment ) {
+			$parts = explode( "<tabber>\n", $segment->rawContent, 2 );
+			$tabs[] = [
+				'label' => trim( $segment->rawLabel ),
+				'content' => trim( $parts[0] ),
+				'level' => $level,
+			];
+			if ( isset( $parts[1] ) ) {
+				$subtabs = substr( $parts[1], 0, -strlen( "\n</tabber>" ) );
+				array_push( $tabs, ...$this->flatten( $subtabs, $level + 1 ) );
+			}
+		}
+		return $tabs;
+	}
 }
