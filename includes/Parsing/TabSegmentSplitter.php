@@ -13,13 +13,6 @@ use MediaWiki\Extension\TabberNeue\DataModel\TransclusionLine;
 class TabSegmentSplitter {
 
 	/**
-	 * Skips comments and tags whose text is not wikitext in a pattern, so that
-	 * what follows only matches outside of them. Uses capture group 1.
-	 */
-	private const SKIP_LITERAL_TEXT =
-		'(?:<!--.*?-->|<(nowiki|pre|syntaxhighlight|source)\b[^>]*(?<!/)>.*?</\1\s*>)(*SKIP)(*FAIL)|';
-
-	/**
 	 * Splits <tabber> input into segments. Format:
 	 *   |-|Label1=Content1|-|Label2=Content2...
 	 *
@@ -50,18 +43,14 @@ class TabSegmentSplitter {
 	 * The parser then renders that tag like any other, and the level below it
 	 * goes through here again.
 	 *
-	 * Only at the start of a line, because `||--||` is a table cell with a dash,
-	 * and not in text that is shown as it is, such as in <nowiki>.
+	 * Only at the start of a line, because `||--||` is a table cell with a dash.
 	 */
 	private function nestSubtabs( string $content ): string {
-		$parts = preg_split( '~' . self::SKIP_LITERAL_TEXT . '^(?=\|--\|)~ism', $content, 2 );
+		$parts = preg_split( '/^(?=\|--\|)/m', $content, 2 );
 		if ( $parts === false || count( $parts ) < 2 ) {
 			return $content;
 		}
-		$subtabs = preg_replace( '~' . self::SKIP_LITERAL_TEXT . '^\|-(-+)\|~ism', '|$2|', $parts[1] );
-		if ( $subtabs === null ) {
-			return $content;
-		}
+		$subtabs = preg_replace( '/^\|-(-+)\|/m', '|$1|', $parts[1] );
 		return $parts[0] . "<tabber>\n" . $subtabs . "\n</tabber>";
 	}
 
