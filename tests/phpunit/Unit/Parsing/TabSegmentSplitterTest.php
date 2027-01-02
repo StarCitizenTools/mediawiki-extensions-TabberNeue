@@ -140,6 +140,14 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 				"\n{|\n|--\n| a\n|---\n| b\n|}",
 				"\n{|\n|--\n| a\n|---\n| b\n|}"
 			],
+			'table row with a pipe after the dashes' => [
+				"\n{|\n|--||\n| a\n|---||\n| b\n|}",
+				"\n{|\n|--||\n| a\n|---||\n| b\n|}"
+			],
+			'table row with a pipe after the dashes, in a subtab' => [
+				"\n|--|A1=\n{|\n|---||\n| a\n|}",
+				"\n<tabber>\n|-|A1=\n{|\n|---||\n| a\n|}\n</tabber>"
+			],
 			'level skipped' => [ "\n|---|A1=a", "\n|---|A1=a" ],
 		];
 	}

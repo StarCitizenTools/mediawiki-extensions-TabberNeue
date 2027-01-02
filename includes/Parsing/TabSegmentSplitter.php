@@ -43,14 +43,15 @@ class TabSegmentSplitter {
 	 * The parser then renders that tag like any other, and the level below it
 	 * goes through here again.
 	 *
-	 * Only at the start of a line, because `||--||` is a table cell with a dash.
+	 * Only at the start of a line, because `||--||` is a table cell with a dash,
+	 * and not before another `|`, because `|--||` starts a table row.
 	 */
 	private function nestSubtabs( string $content ): string {
-		$parts = preg_split( '/^(?=\|--\|)/m', $content, 2 );
+		$parts = preg_split( '/^(?=\|--\|(?!\|))/m', $content, 2 );
 		if ( $parts === false || count( $parts ) < 2 ) {
 			return $content;
 		}
-		$subtabs = preg_replace( '/^\|-(-+)\|/m', '|$1|', $parts[1] );
+		$subtabs = preg_replace( '/^\|-(-+)\|(?!\|)/m', '|$1|', $parts[1] );
 		return $parts[0] . "<tabber>\n" . $subtabs . "\n</tabber>";
 	}
 
