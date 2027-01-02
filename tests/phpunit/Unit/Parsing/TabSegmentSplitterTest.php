@@ -148,6 +148,22 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 				"\n|--|A1=\n{|\n|---||\n| a\n|}",
 				"\n<tabber>\n|-|A1=\n{|\n|---||\n| a\n|}\n</tabber>"
 			],
+			'Markdown table' => [
+				"\n<pre>\n|a|b|\n|--|--|\n|1|2|\n</pre>",
+				"\n<pre>\n|a|b|\n|--|--|\n|1|2|\n</pre>"
+			],
+			'Markdown table with aligned columns' => [
+				"\n<pre>\n|a|b|\n|--|:-:|\n|1|2|\n</pre>",
+				"\n<pre>\n|a|b|\n|--|:-:|\n|1|2|\n</pre>"
+			],
+			'Markdown table in a subtab' => [
+				"\n|--|A1=\n<pre>\n|a|b|\n|---|---|\n|1|2|\n</pre>",
+				"\n<tabber>\n|-|A1=\n<pre>\n|a|b|\n|---|---|\n|1|2|\n</pre>\n</tabber>"
+			],
+			'most dashes a marker can have, and one more' => [
+				"\n|--|A1=\n|----------|X=x\n|-----------|Y=y",
+				"\n<tabber>\n|-|A1=\n|---------|X=x\n|-----------|Y=y\n</tabber>"
+			],
 			'level skipped' => [ "\n|---|A1=a", "\n|---|A1=a" ],
 		];
 	}

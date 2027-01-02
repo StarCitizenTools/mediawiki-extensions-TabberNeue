@@ -40,7 +40,7 @@ Third tab content goes here.
 ```
 
 ### Nested tabbers
-Inside a tab, start a line with `|--|` instead of `|-|` to add a tab to a tabber within that tab. Add another dash for each further level: `|---|`, and so on.
+Inside a tab, start a line with `|--|` instead of `|-|` to add a tab to a tabber within that tab. Add another dash for each further level: `|---|`, and so on, up to ten dashes.
 ```html
 <tabber>
 |-|First Tab Title=
