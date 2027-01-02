@@ -13,10 +13,26 @@ use MediaWiki\Extension\TabberNeue\DataModel\TransclusionLine;
 class TabSegmentSplitter {
 
 	/**
+	 * A pipe after the marker, with or without dashes before it, means a table
+	 * row: `|--||` in wikitext, or `|--|--|` and `|--|:-:|` in Markdown.
+	 */
+	private const NOT_TABLE_ROW = '(?!:?-*:?\|)';
+
+	/**
+	 * Most dashes a marker can have, which limits how deep tabbers can nest.
+	 * Each level holds a copy of the text below it, so hundreds of levels would
+	 * use up the memory.
+	 */
+	private const MAX_DASHES = 10;
+
+	/**
 	 * Splits <tabber> input into segments. Format:
 	 *   |-|Label1=Content1|-|Label2=Content2...
 	 *
 	 * Empty segments are skipped. Segments without an `=` are skipped.
+	 *
+	 * Lines in a tab that start with `|--|` start tabs of a tabber inside that
+	 * tab, `|---|` one level further down, and so on.
 	 *
 	 * @return TabSegment[]
 	 */
@@ -30,9 +46,30 @@ class TabSegmentSplitter {
 			if ( count( $parts ) < 2 ) {
 				continue;
 			}
-			$segments[] = new TabSegment( $parts[0], $parts[1] );
+			$segments[] = new TabSegment( $parts[0], $this->nestSubtabs( $parts[1] ) );
 		}
 		return $segments;
+	}
+
+	/**
+	 * Wraps everything from the first `|--|` on in a <tabber> tag, one level up.
+	 * The parser then renders that tag like any other, and the level below it
+	 * goes through here again.
+	 *
+	 * Only at the start of a line, because `||--||` is a table cell with a dash.
+	 * Markers with more than MAX_DASHES dashes stay as text.
+	 */
+	private function nestSubtabs( string $content ): string {
+		$parts = preg_split( '/^(?=\|--\|' . self::NOT_TABLE_ROW . ')/m', $content, 2 );
+		if ( $parts === false || count( $parts ) < 2 ) {
+			return $content;
+		}
+		$subtabs = preg_replace(
+			'/^\|-(-{1,' . ( self::MAX_DASHES - 1 ) . '})\|' . self::NOT_TABLE_ROW . '/m',
+			'|$1|',
+			$parts[1]
+		);
+		return $parts[0] . "<tabber>\n" . $subtabs . "\n</tabber>";
 	}
 
 	/**

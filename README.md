@@ -40,7 +40,37 @@ Third tab content goes here.
 ```
 
 ### Nested tabbers
-Nested tabbers need to be written as parser functions. Instead of the `<tabber/>` tags, they are wrapped with `{{#tag:tabber|}}` and separated by `{{!}}-{{!}}`. It is useful when creating nested tabber.
+Inside a tab, start a line with `|--|` instead of `|-|` to add a tab to a tabber within that tab. Add another dash for each further level: `|---|`, and so on, up to ten dashes.
+```html
+<tabber>
+|-|First Tab Title=
+Text above the inner tabs goes here.
+|--|Tab Title A=
+Tab content A goes here.
+|--|Tab Title B=
+Tab content B goes here.
+|-|Second Tab Title=
+|--|Tab Title C=
+Tab content C goes here.
+|--|Tab Title D=
+Tab content D goes here.
+</tabber>
+```
+
+Use [parser functions](#with-parser-functions) instead if you need:
+- **Content after the inner tabs.** The inner tabber runs until the next `|-|`.
+- **Inner tabs inside a `<div>` or a table.** The closing `</div>` or `|}` would end up in the last inner tab.
+- **Attributes on the inner tabber**, such as `class`.
+
+In some places, `|--|` has to be written differently:
+
+| Where | Write |
+| --- | --- |
+| In `{{#tag:tabber}}` | `{{!}}--{{!}}` |
+| As text at the start of a line, even in `<nowiki>` or `<pre>` | `&#124;--\|` |
+
+#### With parser functions
+Instead of the `<tabber/>` tags, wrap the inner tabber with `{{#tag:tabber|}}` and separate its tabs with `{{!}}-{{!}}`.
 ```
 <tabber>
 |-|First Tab Title=

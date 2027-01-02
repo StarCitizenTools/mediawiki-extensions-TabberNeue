@@ -107,6 +107,68 @@ class TabSegmentSplitterTest extends MediaWikiUnitTestCase {
 	}
 
 	/**
+	 * @covers ::splitTabber
+	 * @covers ::nestSubtabs
+	 * @dataProvider provideSubtabs
+	 */
+	public function testSplitTabberNestsSubtabs( string $content, string $expected ): void {
+		$result = $this->splitter->splitTabber( "|-|A=$content|-|B=2" );
+		$this->assertCount( 2, $result );
+		$this->assertSame( $expected, $result[0]->rawContent );
+		$this->assertSame( '2', $result[1]->rawContent );
+	}
+
+	public static function provideSubtabs(): array {
+		return [
+			'text above' => [
+				"\nText\n|--|A1=a\n|--|A2=b\n",
+				"\nText\n<tabber>\n|-|A1=a\n|-|A2=b\n\n</tabber>"
+			],
+			'right after the label' => [
+				"|--|A1=a\n|--|A2=b",
+				"<tabber>\n|-|A1=a\n|-|A2=b\n</tabber>"
+			],
+			'three levels' => [
+				"\n|--|A1=\n|---|A1a=x\n|--|A2=b",
+				"\n<tabber>\n|-|A1=\n|--|A1a=x\n|-|A2=b\n</tabber>"
+			],
+			'table cell with dashes' => [
+				"\n{|\n| a ||--|| b\n|}",
+				"\n{|\n| a ||--|| b\n|}"
+			],
+			'table rows with extra dashes' => [
+				"\n{|\n|--\n| a\n|---\n| b\n|}",
+				"\n{|\n|--\n| a\n|---\n| b\n|}"
+			],
+			'table row with a pipe after the dashes' => [
+				"\n{|\n|--||\n| a\n|---||\n| b\n|}",
+				"\n{|\n|--||\n| a\n|---||\n| b\n|}"
+			],
+			'table row with a pipe after the dashes, in a subtab' => [
+				"\n|--|A1=\n{|\n|---||\n| a\n|}",
+				"\n<tabber>\n|-|A1=\n{|\n|---||\n| a\n|}\n</tabber>"
+			],
+			'Markdown table' => [
+				"\n<pre>\n|a|b|\n|--|--|\n|1|2|\n</pre>",
+				"\n<pre>\n|a|b|\n|--|--|\n|1|2|\n</pre>"
+			],
+			'Markdown table with aligned columns' => [
+				"\n<pre>\n|a|b|\n|--|:-:|\n|1|2|\n</pre>",
+				"\n<pre>\n|a|b|\n|--|:-:|\n|1|2|\n</pre>"
+			],
+			'Markdown table in a subtab' => [
+				"\n|--|A1=\n<pre>\n|a|b|\n|---|---|\n|1|2|\n</pre>",
+				"\n<tabber>\n|-|A1=\n<pre>\n|a|b|\n|---|---|\n|1|2|\n</pre>\n</tabber>"
+			],
+			'most dashes a marker can have, and one more' => [
+				"\n|--|A1=\n|----------|X=x\n|-----------|Y=y",
+				"\n<tabber>\n|-|A1=\n|---------|X=x\n|-----------|Y=y\n</tabber>"
+			],
+			'level skipped' => [ "\n|---|A1=a", "\n|---|A1=a" ],
+		];
+	}
+
+	/**
 	 * @covers ::splitTransclude
 	 */
 	public function testSplitTranscludeEmptyReturnsEmpty(): void {
